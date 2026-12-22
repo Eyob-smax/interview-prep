@@ -34,11 +34,16 @@ function App() {
 
   return (
     <>
-      <nav aria-label="Main">
-        {Object.entries(views).map(([id, v]) => (
-          <a key={id} href={href(id)} aria-current={id === name ? 'page' : undefined}>{v.label}</a>
-        ))}
-      </nav>
+      <header className="top">
+        <div className="top-inner">
+          <a className="brand" href={href('last')}><span aria-hidden="true" className="brand-mark" />Interview prep</a>
+          <nav aria-label="Main">
+            {Object.entries(views).map(([id, v]) => (
+              <a key={id} href={href(id)} aria-current={id === name ? 'page' : undefined}>{v.label}</a>
+            ))}
+          </nav>
+        </div>
+      </header>
       <main><View state={state} dispatch={dispatch} params={params} /></main>
     </>
   );

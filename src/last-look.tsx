@@ -25,8 +25,8 @@ export function LastLook() {
   return (
     <>
       <h1>Read this just before the call</h1>
-      <p><b>Your opening:</b> I'm a full-stack engineer with more than five years in TypeScript, React, Next.js and Node. I own the Next.js frontend of a US talent platform, and took it from 61 to 96 on mobile. My roots are backend, so I can follow a feature from the screen to the query. I like stepping into existing code and finishing things.</p>
-      <p><b>Why you are the best fit:</b> Because I own features end to end, from the design to Docker and deployment. I turn a Figma design into clean, reusable components with libraries like shadcn and MUI, connect them to the API, and test them at each level: unit, component, integration and end to end, mostly with Vitest. I also understand what happens after the merge: CI/CD, infrastructure and deployment. So you don't get someone who builds the screen and hands it off. You get someone who takes it to production and checks that it works there.</p>
+      <p className="say"><b>Your opening:</b> I'm a full-stack engineer with more than five years in TypeScript, React, Next.js and Node. I own the Next.js frontend of a US talent platform, and took it from 61 to 96 on mobile. My roots are backend, so I can follow a feature from the screen to the query. I like stepping into existing code and finishing things.</p>
+      <p className="say"><b>Why you are the best fit:</b> Because I own features end to end, from the design to Docker and deployment. I turn a Figma design into clean, reusable components with libraries like shadcn and MUI, connect them to the API, and test them at each level: unit, component, integration and end to end, mostly with Vitest. I also understand what happens after the merge: CI/CD, infrastructure and deployment. So you don't get someone who builds the screen and hands it off. You get someone who takes it to production and checks that it works there.</p>
       <h2>61 to 96: the first screen loads only what it needs</h2>
       <Pairs rows={performance} />
       <h2>Your other proof</h2>

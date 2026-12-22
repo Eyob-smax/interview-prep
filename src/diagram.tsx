@@ -1,11 +1,5 @@
-import { useEffect, useId, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { diagrams, type DiagramId } from './diagrams';
-
-const darkQuery = matchMedia('(prefers-color-scheme: dark)');
-const subscribeDark = (notify: () => void) => {
-  darkQuery.addEventListener('change', notify);
-  return () => darkQuery.removeEventListener('change', notify);
-};
 
 type Drawn = { svg: string; width: number } | { error: string } | null;
 
@@ -25,7 +19,6 @@ export function Diagram({ id }: { id: DiagramId }) {
 
 function Drawing({ id }: { id: DiagramId }) {
   const d = diagrams[id];
-  const dark = useSyncExternalStore(subscribeDark, () => darkQuery.matches);
   // Mermaid uses the id in its CSS, so it must be a valid, unique selector.
   const domId = `m${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const [drawn, setDrawn] = useState<Drawn>(null);
@@ -33,11 +26,11 @@ function Drawing({ id }: { id: DiagramId }) {
   useEffect(() => {
     let current = true;
     import('./mermaid-render')
-      .then(({ renderDiagram }) => renderDiagram(domId, d.code, dark))
+      .then(({ renderDiagram }) => renderDiagram(domId, d.code))
       .then((r) => current && setDrawn({ svg: r.svg, width: r.width }))
       .catch((e: unknown) => current && setDrawn({ error: String(e) }));
     return () => { current = false; };
-  }, [d.code, dark, domId]);
+  }, [d.code, domId]);
 
   if (!drawn) return <p className="soft" role="status">Drawing the diagram…</p>;
   if ('error' in drawn) return <p role="alert">The diagram could not be drawn. The steps below say the same thing.</p>;
