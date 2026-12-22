@@ -1,0 +1,258 @@
+{
+ "answers": [
+  [
+   "TanStack Query: why?",
+   "It is a cache for server data: shares requests, refetches, retries, cancels, rolls back. With fetch in an effect I would build all that myself."
+  ],
+  [
+   "Stale time vs cache time?",
+   "Stale time: when to refetch. Cache time (gcTime): when to forget unused data."
+  ],
+  [
+   "TanStack Query or Redux?",
+   "API data goes in TanStack Query. Redux or Zustand only for shared client state."
+  ],
+  [
+   "Where does state live?",
+   "Server data: query cache. Filters: URL. One component: local. Truly shared: store."
+  ],
+  [
+   "When useEffect?",
+   "To sync with something outside React. Not for calculated values, clicks or fetching."
+  ],
+  [
+   "Server or Client Component?",
+   "Server by default. Client only where there is interaction, as low as possible."
+  ],
+  [
+   "Fetch on server or client?",
+   "First view on the server. Filters, polling, infinite scroll with TanStack Query."
+  ],
+  [
+   "Static or server-rendered?",
+   "Same for all: static. Personal: per request. Mix them by streaming."
+  ],
+  [
+   "Server Action or API route?",
+   "Action for my own forms. Route for webhooks and outside clients. Check permission in both."
+  ],
+  [
+   "SSE or WebSocket?",
+   "SSE when only the server sends, as in my calendar. WebSocket when both talk often."
+  ],
+  [
+   "REST or GraphQL?",
+   "REST by default. GraphQL when many clients need different shapes."
+  ],
+  [
+   "Page numbers or cursor?",
+   "Numbers for admin tables. Cursor for feeds and deep lists."
+  ],
+  [
+   "MUI or shadcn/ui?",
+   "MUI: complete and quick. shadcn: custom design, I own the code. Use what the project has."
+  ],
+  [
+   "Optimistic update?",
+   "For likes and toggles. Not for payments or bookings."
+  ],
+  [
+   "Slow API?",
+   "Measure, count queries, check the index, return less, then cache."
+  ],
+  [
+   "Redis? Queue?",
+   "Redis for answers read often that may be slightly old. Queue for email, files, anything that retries."
+  ],
+  [
+   "Accessibility?",
+   "Real HTML first, labels, focus, contrast 4.5 to 1, keyboard test. A score of 100 is only the start."
+  ],
+  [
+   "Unfamiliar code?",
+   "Run it, follow one request end to end, fix a small bug, list what is fragile. Improve, don’t rewrite."
+  ]
+ ],
+ "flows": [
+  {
+   "title": "Click to screen",
+   "say": "A render is a calculation. The DOM changes only where the result is different.",
+   "steps": [
+    [
+     "Browser",
+     "Click",
+     "The event handler runs with the values of the current render."
+    ],
+    [
+     "React",
+     "Set state",
+     "The change is queued. The variable does not change on this line."
+    ],
+    [
+     "React",
+     "Render",
+     "React calls the component again and gets a new description of the screen."
+    ],
+    [
+     "React",
+     "Compare",
+     "It compares with the last result. Same type, position and key means the same component, so state is kept."
+    ],
+    [
+     "Browser",
+     "Update the DOM",
+     "Only the differences are written."
+    ],
+    [
+     "Browser",
+     "Paint, then effects",
+     "The user sees the result. Effects then normally run to sync with outside systems."
+    ]
+   ]
+  },
+  {
+   "title": "First page load",
+   "say": "There are two moments: when I can see it, and when I can use it. JavaScript makes the gap longer.",
+   "steps": [
+    [
+     "Browser",
+     "Request",
+     "Find the server, open a secure connection, ask for the page."
+    ],
+    [
+     "CDN",
+     "Static page",
+     "The landing page is pre-rendered, so it is returned at once. This is why I kept a fixed security header."
+    ],
+    [
+     "Browser",
+     "HTML and hero image",
+     "The hero is the only high-priority image: WebP, right size. Two fonts are preloaded."
+    ],
+    [
+     "Browser",
+     "Main content visible",
+     "This is LCP. Reserved image sizes mean that nothing jumps."
+    ],
+    [
+     "React",
+     "Hydration",
+     "React attaches to the HTML, and the buttons start to work. No React Query on this page, so there is less to load."
+    ],
+    [
+     "Browser",
+     "The rest, later",
+     "Sections wake up near scroll. YouTube loads only on click."
+    ]
+   ]
+  },
+  {
+   "title": "Data with TanStack Query",
+   "say": "Show what I have, refresh quietly, and clear it after a change.",
+   "steps": [
+    [
+     "Browser",
+     "Component asks",
+     "The key holds everything the request depends on, for example bookings, status and page."
+    ],
+    [
+     "Cache",
+     "Is there data?",
+     "Yes: show it at once. No: show the loading state and fetch."
+    ],
+    [
+     "Cache",
+     "Is it stale?",
+     "Fresh: stop here. Stale: refetch in the background while the old data stays visible."
+    ],
+    [
+     "Server",
+     "Fetch",
+     "Two components with the same key share one request. A failure is retried."
+    ],
+    [
+     "Browser",
+     "Screen updates",
+     "If the refresh fails, keep the old data and show a small notice."
+    ],
+    [
+     "Cache",
+     "After a change",
+     "Invalidate the key, so every screen that uses it becomes right."
+    ]
+   ]
+  },
+  {
+   "title": "Two people, one slot",
+   "say": "The interface reduces conflicts. The database prevents them.",
+   "steps": [
+    [
+     "Browser",
+     "Both see it free",
+     "Agent A and agent B click in the same second. Neither screen is wrong yet."
+    ],
+    [
+     "Server",
+     "Check who they are",
+     "Identity, agency and input. The tenant is set for the transaction."
+    ],
+    [
+     "Database",
+     "Try to save both",
+     "A rule against overlapping bookings lets only one through."
+    ],
+    [
+     "Server",
+     "One success, one conflict",
+     "A gets a confirmation. B gets a clear conflict answer, not a general error."
+    ],
+    [
+     "Browser",
+     "B sees a choice",
+     "\"This slot was just taken\", with other times."
+    ],
+    [
+     "Browser",
+     "Live update",
+     "A Server-Sent Event tells every open calendar to refresh."
+    ]
+   ]
+  },
+  {
+   "title": "Figma to production",
+   "say": "It isn't finished when it is merged.",
+   "steps": [
+    [
+     "Team",
+     "Goal",
+     "Agree with the product owner and QA on what done means."
+    ],
+    [
+     "Team",
+     "Gaps in the design",
+     "Ask about empty, error, loading, small screens and permissions."
+    ],
+    [
+     "Code",
+     "Contract and state",
+     "Agree on the data shape. Decide where each piece of state lives."
+    ],
+    [
+     "Code",
+     "Small pull requests",
+     "Tests around the risky parts, keyboard check, review."
+    ],
+    [
+     "Delivery",
+     "CI, QA, UAT",
+     "Automated checks, then people. Risky work goes behind a flag."
+    ],
+    [
+     "Delivery",
+     "Production, then look",
+     "Watch errors, speed and usage. Roll back if needed."
+    ]
+   ]
+  }
+ ]
+}

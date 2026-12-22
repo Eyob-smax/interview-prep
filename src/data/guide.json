@@ -1,0 +1,269 @@
+{
+ "plan": [
+  {
+   "title": "Your own stories",
+   "topic": "Your CV",
+   "minutes": 30,
+   "color": "#e6261f",
+   "why": "Every number on your CV can become a question. This is the highest return for your time.",
+   "points": [
+    "Prepare four stories: the booking deadlock, PageSpeed 61 to 96, the PHP-to-Bun move, and leading a team.",
+    "For each: the problem, your decision, the option you rejected, the result, what you would change.",
+    "Lead with frontend work: Propily calendar, Rem frontend ownership, mobile agenda."
+   ],
+   "lookUp": [
+    "PostgreSQL RLS with SET LOCAL and connection pooling",
+    "exclusion constraint tstzrange double booking",
+    "Server-Sent Events Last-Event-ID",
+    "your own commits and PageSpeed reports for the real numbers"
+   ]
+  },
+  {
+   "title": "React rendering and state",
+   "topic": "React",
+   "minutes": 40,
+   "color": "#e6261f",
+   "why": "The core of the interview, and the area where backend engineers most often give vague answers.",
+   "points": [
+    "What triggers a render, and why a render is not a DOM update.",
+    "State as a snapshot, batching, updater functions, stale closures.",
+    "Identity: type, position and key. When state is kept and when it is reset.",
+    "When NOT to use an effect. Derived state.",
+    "Where state lives: local, URL, server cache, store. Context is not a state manager."
+   ],
+   "lookUp": [
+    "react.dev: You Might Not Need an Effect",
+    "react.dev: Preserving and Resetting State",
+    "react.dev: State as a Snapshot",
+    "React Compiler: what it memoises",
+    "React 19: Actions, use, useOptimistic, ref as a prop"
+   ]
+  },
+  {
+   "title": "Data fetching",
+   "topic": "Data fetching",
+   "minutes": 25,
+   "color": "#0a5cff",
+   "why": "Your bridge topic: caching, races and idempotency are backend ideas in a browser.",
+   "points": [
+    "Why fetching in useEffect is fragile: races, waterfalls, no cache.",
+    "staleTime against gcTime, query keys, invalidation, optimistic updates with rollback.",
+    "Loading, empty, error, and \"refresh failed but we have data\".",
+    "Cursor or offset pagination."
+   ],
+   "lookUp": [
+    "TanStack Query: Important Defaults",
+    "TanStack Query: Optimistic Updates",
+    "AbortController with fetch",
+    "cursor vs offset pagination",
+    "idempotency keys"
+   ]
+  },
+  {
+   "title": "Next.js",
+   "topic": "Next.js",
+   "minutes": 30,
+   "color": "#0a5cff",
+   "why": "You list 15 on your CV; 16 is out, so expect \"what changed?\"",
+   "points": [
+    "Server and Client Components: the boundary is about imports, not nesting.",
+    "Streaming with Suspense, and where to put the boundary.",
+    "Caching: opt-in since 15; in 16, \"use cache\", updateTag, revalidateTag; middleware is now called proxy.",
+    "Server Actions need their own authorisation. Layouts are not a security gate.",
+    "Hydration errors and their causes."
+   ],
+   "lookUp": [
+    "Next.js docs: Caching, and Revalidating",
+    "Next.js docs: Server and Client Components",
+    "Next.js docs: Data Security",
+    "Next.js 16 upgrade guide",
+    "React.cache vs use cache"
+   ]
+  },
+  {
+   "title": "Accessibility and design handoff",
+   "topic": "Accessibility",
+   "minutes": 20,
+   "color": "#ffb400",
+   "why": "Named several times in the job description, and easy to neglect. Specific answers stand out.",
+   "points": [
+    "Semantic HTML first; ARIA adds no behaviour.",
+    "Contrast 4.5 to 1 and 3 to 1; focus management in dialogs; form errors.",
+    "From Figma to components: tokens first, then variants and states, then responsive behaviour the design does not show.",
+    "What to ask a designer: long text, empty, error, 320px, keyboard."
+   ],
+   "lookUp": [
+    "WCAG 2.2: what is new (2.5.7 and 2.5.8)",
+    "ARIA Authoring Practices: dialog pattern",
+    "WebAIM contrast checker",
+    "keyboard-only test of one page you built"
+   ]
+  },
+  {
+   "title": "Web performance",
+   "topic": "Web performance",
+   "minutes": 15,
+   "color": "#ffb400",
+   "why": "You claim a 96, so know exactly how it was achieved.",
+   "points": [
+    "LCP under 2.5 s, INP under 200 ms, CLS under 0.1, at the 75th percentile.",
+    "Lab score against field data.",
+    "Images, fonts, JavaScript size, code splitting, virtualisation."
+   ],
+   "lookUp": [
+    "web.dev: Optimize LCP",
+    "web.dev: Optimize INP",
+    "lab data vs field data (CrUX)",
+    "code splitting with next/dynamic",
+    "TanStack Virtual"
+   ]
+  },
+  {
+   "title": "Backend performance",
+   "topic": "Backend",
+   "minutes": 15,
+   "color": "#00a05a",
+   "why": "Your strong side. Be brief, structured, and always connect it to what the user sees.",
+   "points": [
+    "N+1, composite indexes, pool limits, event-loop blocking.",
+    "Cache stampede, transactions without network calls, webhooks, idempotency."
+   ],
+   "lookUp": [
+    "EXPLAIN (ANALYZE, BUFFERS)",
+    "PgBouncer transaction mode",
+    "cache stampede and single flight",
+    "transactional outbox",
+    "Node.js event loop and worker threads"
+   ]
+  },
+  {
+   "title": "Delivery and unfamiliar code",
+   "topic": "Delivery & codebase",
+   "minutes": 10,
+   "color": "#00a05a",
+   "why": "They repeat this theme: improve, don't rewrite.",
+   "points": [
+    "Expand and contract migrations; PR, CI, QA, UAT, production; feature flags and rollback.",
+    "How you read a new codebase: run it, follow one request end to end, read tests and recent commits.",
+    "One minute on Vue: reactive refs track dependencies, so there are no dependency arrays. Say honestly that React is your production framework.",
+    "MUI is on their preferred list and your CV shows shadcn/ui. Compare: MUI gives ready-made themed components; shadcn gives code you own on Radix and Tailwind."
+   ],
+   "lookUp": [
+    "expand and contract migrations",
+    "characterisation tests",
+    "Vue 3 ref and computed in ten minutes",
+    "MUI theming vs shadcn/ui"
+   ]
+  }
+ ],
+ "cv": [
+  {
+   "question": "\"Two of your jobs say Present. Can you work 7 PM to 3 AM with us, full time?\"",
+   "advice": "This is probably the biggest risk. Propily (London) and Rem (Texas) both read as current. Decide before the call what you will stop or reduce, and by when, and say it directly. Don't promise hours you can't keep. Then explain how you will make the night shift sustainable."
+  },
+  {
+   "question": "\"You joined Propily in October. Why are you leaving already?\"",
+   "advice": "Fill in the real reason. Keep it to two sentences, say nothing negative, and point towards something: ownership, longer-term product work, a full-time team."
+  },
+  {
+   "question": "\"You look like a backend engineer. Why this role?\"",
+   "advice": "Suggested shape: \"My background is backend, and for the past months I have owned the front end of a live product. I took it from 61 to 96 on mobile. I like owning a feature from the design to the database, and that is this role.\" Then name one frontend thing you are improving."
+  },
+  {
+   "question": "\"How did you get from 61 to 96?\"",
+   "advice": "Open with one line: 'I made the first screen load only what it needs, and pushed everything else until later.' Then images, fonts, JavaScript, static page, and the tests that protect it. The tests are your strongest point, because few people do that. Say that 96 is a lab score."
+  },
+  {
+   "question": "\"Tell me about the deadlock.\"",
+   "advice": "Fill in: which two transactions, which locks, in which order, how you found it, and why your fix works. Finish with what the losing user sees on screen."
+  },
+  {
+   "question": "\"40% faster: which metric?\"",
+   "advice": "Name it (latency, throughput, a percentile) and how it was measured. If you no longer have the details, say so. A modest honest answer beats a precise doubtful one."
+  },
+  {
+   "question": "\"We asked for 2 to 4 years, and you have 5 or more. Will you be bored?\"",
+   "advice": "Speak about what you want to learn here (front end depth, one product over time), not about being senior. Mention that you enjoy improving existing code."
+  },
+  {
+   "question": "\"When did you disagree with a designer or product owner?\"",
+   "advice": "Use a usability or accessibility example: what you saw, the evidence, the alternative you proposed, and what was decided, even if it was not your idea."
+  },
+  {
+   "question": "\"You wrote training data for an LLM. How do you use AI tools at work?\"",
+   "advice": "Say where they help you, and how you check the result: tests, reading every line, no client secrets in prompts. You remain responsible for the code."
+  }
+ ],
+ "map": [
+  [
+   "TanStack Query cache",
+   "Redis with stale-while-revalidate. The query key is the cache key."
+  ],
+  [
+   "Derived state in ~useState~",
+   "A denormalised column that you must keep in sync."
+  ],
+  [
+   "React ~key~",
+   "A primary key. An array index is not an identity."
+  ],
+  [
+   "Status union type",
+   "A CHECK constraint that makes bad states impossible."
+  ],
+  [
+   "Request waterfall",
+   "N+1 round trips, but across the user's mobile network."
+  ],
+  [
+   "~React.cache~",
+   "A per-request DataLoader."
+  ],
+  [
+   "Server Action",
+   "A public POST endpoint. Authenticate, authorise, validate."
+  ],
+  [
+   "Optimistic update",
+   "Write first, compensate on failure."
+  ],
+  [
+   "Component props",
+   "An API contract. Keep it small and hard to misuse."
+  ]
+ ],
+ "shape": [
+  [
+   "Clarify",
+   "who uses it, how much data, how fresh must it be?"
+  ],
+  [
+   "Place the state",
+   "server, URL, local, or shared?"
+  ],
+  [
+   "Draw the boundary",
+   "what renders on the server, what needs interaction?"
+  ],
+  [
+   "Cover the states",
+   "loading, empty, error, stale, no permission."
+  ],
+  [
+   "Name the trade-off",
+   "\"I'd choose X because..., and I'd switch to Y if...\""
+  ],
+  [
+   "Finish with proof",
+   "how you would test it and measure it."
+  ]
+ ],
+ "ask": [
+  "What is the state of the codebase today, and what is the first thing you would want me to finish or stabilise?",
+  "Which framework and version is the front end on, and is there a component library or design system?",
+  "How do Figma designs reach developers, and who decides when a design is unclear?",
+  "What usually blocks work between pull request, QA, UAT and production?",
+  "How will you judge that my first 60 days went well?",
+  "Are the hours fixed to Pacific Time? They move by one hour in Addis when US daylight saving begins."
+ ]
+}

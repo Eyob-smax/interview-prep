@@ -1,0 +1,1202 @@
+[
+ {
+  "id": 1,
+  "topic": "React",
+  "level": 2,
+  "question": "~n~ is 0 and the button is clicked once. What is on screen after React re-renders?",
+  "code": "onClick={() => {\n  setN(n + 1);\n  setN(n => n + 1);\n  setN(n + 1);\n}}",
+  "options": [
+   "1, because the last call replaces whatever the queue had produced so far",
+   "3, because React applies the three updates one after another",
+   "2, because the updater runs once and the two plain calls are merged into one",
+   "0, because state updates inside one handler are batched and cancel out"
+  ],
+  "explanation": "State is a snapshot: during this render ~n~ is always 0, so ~setN(n + 1)~ means \"replace with 1\", both times. React queues the three updates and processes them in order during the next render: replace with 1, then run the updater (1 → 2), then replace with 1 again. The final value is 1. The tempting answer is 2, because many people remember \"use the updater form\" but not that a later plain value overwrites the queue. Batching never cancels updates; it only means React renders once after the handler, not three times.",
+  "say": "\"State is a snapshot per render. Passing a value replaces, passing a function transforms the queued value. If the next state depends on the previous one, I use the function form everywhere.\""
+ },
+ {
+  "id": 2,
+  "topic": "React",
+  "level": 3,
+  "question": "A user types a score of 5 into Alice's counter, then ~isAlice~ becomes false. What does Bob's counter show?",
+  "code": "{isAlice\n  ? <Counter person=\"Alice\" />\n  : <Counter person=\"Bob\" />}",
+  "options": [
+   "5, because it is the same component type at the same position in the tree",
+   "0, because these are two different JSX elements with different props",
+   "0, because a ternary always unmounts the old branch before mounting the new one",
+   "5, but only in development, since Strict Mode preserves state between mounts"
+  ],
+  "explanation": "React links state to a position in the render tree plus the component type, not to the JSX tag you wrote. Before and after the toggle there is a ~Counter~ at the same slot, so React keeps the instance, updates its props and preserves its state. Bob inherits Alice's 5. The fix is to give each one an identity: ~<Counter key=\"alice\" />~ and ~<Counter key=\"bob\" />~. A changed key tells React it is a different thing, so it unmounts the old one and mounts a fresh one. This is the source of real bugs such as a chat draft following you to the next contact.",
+  "say": "\"React preserves state by position and type. When the identity changes, like switching user or record, I change the key to reset it instead of writing an effect that clears state.\""
+ },
+ {
+  "id": 3,
+  "topic": "React",
+  "level": 2,
+  "question": "Each row below holds an uncontrolled input. The user types \"hello\" in the first row, then a new item is added to the START of the list. What happens?",
+  "code": "items.map((item, i) => (\n  <li key={i}>{item.name} <input /></li>\n))",
+  "options": [
+   "\"hello\" stays in the first row, so it now sits beside the new item's name",
+   "\"hello\" moves down with its original item, but React logs a key warning",
+   "\"hello\" disappears, because every row is unmounted and mounted again",
+   "Nothing breaks; index keys are only a performance problem, never a correctness one"
+  ],
+  "explanation": "With index keys, key 0 existed before and still exists after, so React believes row 0 is the same row and only updates its text. The DOM input, which holds the typed text, is reused in place. The names shift down but the typed text does not, so data is attached to the wrong record. There is no warning, because keys are present and unique; they are just wrong. Index keys are acceptable only when the list is never reordered, filtered or inserted into, and rows hold no state. Use a stable id from the data. ~Math.random()~ is worse: every key changes on each render, so every row remounts and loses its state and focus.",
+  "say": "\"Keys are about identity, not about silencing a warning. I use the database id. With index keys, inserting at the top attaches one row's state to another row's data.\""
+ },
+ {
+  "id": 4,
+  "topic": "React",
+  "level": 3,
+  "question": "Users report that the search box loses focus after every single character. What is the cause?",
+  "code": "function Page() {\n  const [q, setQ] = useState('');\n  const Field = () => (\n    <input value={q} onChange={e => setQ(e.target.value)} />\n  );\n  return <Field />;\n}",
+  "options": [
+   "~Field~ is a new function on each render, so React sees a new component type and remounts the input",
+   "~onChange~ is an inline arrow function, so the input is rebuilt whenever its handler changes",
+   "~Field~ has no ~key~, so React cannot match the old input with the new one between renders",
+   "Controlled inputs lose focus when the parent re-renders, unless they are wrapped in ~memo~"
+  ],
+  "explanation": "Reconciliation compares element types by reference. Every render of ~Page~ creates a brand new ~Field~ function, so the previous type is not equal to the next type. React throws away the whole subtree, including the DOM input that had focus, and mounts another one. All local state in that subtree is lost too. Inline handlers are harmless: React just swaps the listener. The fix is to declare components at module level and pass props, or, if it is only a bit of markup, put the JSX inline or call it as a plain function that returns JSX.",
+  "say": "\"Never define a component inside another component. A new function reference is a new type, so React unmounts and remounts it, which loses focus and state.\""
+ },
+ {
+  "id": 5,
+  "topic": "React",
+  "level": 2,
+  "question": "What does this counter display after ten seconds, and why?",
+  "code": "const [c, setC] = useState(0);\nuseEffect(() => {\n  const id = setInterval(() => setC(c + 1), 1000);\n  return () => clearInterval(id);\n}, []);",
+  "options": [
+   "1, because the callback only ever sees the first render's ~c~, so 0 + 1",
+   "10, because ~setC~ always works from the most recent state value",
+   "0, because the cleanup function runs before the interval can fire",
+   "10, but it leaks one interval per render, so it later speeds up"
+  ],
+  "explanation": "The effect ran once, with the first render's scope, where ~c~ was 0. The interval keeps calling ~setC(0 + 1)~, so the display goes to 1 and stays there. This is a stale closure. The best fix is the updater, ~setC(c => c + 1)~, which removes the dependency on ~c~ completely. Adding ~c~ to the dependencies also displays correct numbers, but tears down and recreates the interval each second. The lint rule ~exhaustive-deps~ catches this, which is why you should not silence it. When an effect needs the latest value without re-running, React 19.2 and later offer ~useEffectEvent~.",
+  "say": "\"It's a stale closure: an effect sees the values of the render that created it. I fix the dependency, usually with an updater function, rather than suppressing the lint rule.\""
+ },
+ {
+  "id": 6,
+  "topic": "React",
+  "level": 3,
+  "question": "~Card~ is wrapped in ~React.memo~, yet it re-renders every time the parent does. Which statement is correct? (No React Compiler.)",
+  "code": "const Card = memo(function Card({ title, children }) { ... });\n\n<Card title=\"Plan\"><Price /></Card>",
+  "options": [
+   "~<Price />~ creates a new element object each render, so the ~children~ prop is never shallowly equal",
+   "~memo~ does a deep comparison, and it always treats React elements as different for safety",
+   "~memo~ ignores string props such as ~title~, so it needs a custom comparison function here",
+   "~memo~ only blocks re-renders caused by state inside ~Card~, not those from its parent"
+  ],
+  "explanation": "~memo~ compares each prop with ~Object.is~. ~title~ is a string and is equal, but JSX compiles to a function call that returns a fresh object, so ~children~ is a new reference on every parent render and the memo is useless. The same happens with inline objects, arrays and arrow functions. Fixes include memoising the element with ~useMemo~, or restructuring so the state lives lower down. The React Compiler automates much of this memoisation, but only when it is switched on. The idea that ~memo~ only blocks a component's own state is backwards: it is precisely about parent-caused renders, and it never blocks a component's own state or context updates.",
+  "say": "\"memo is a shallow compare, so one unstable prop defeats it, and children is a prop. Before memoising I first try moving state down or passing the expensive part as children.\""
+ },
+ {
+  "id": 7,
+  "topic": "React",
+  "level": 3,
+  "question": "~Toolbar~ is wrapped in ~memo~ and reads only ~theme~ from a context whose value is ~{ theme, user }~. The value object is memoised with ~useMemo~. ~user~ changes. What happens to ~Toolbar~?",
+  "code": null,
+  "options": [
+   "It re-renders, because any change of the context value re-renders all consumers",
+   "It does not re-render, because ~memo~ sees that none of its own props have changed",
+   "It does not re-render, because React tracks which fields each consumer has destructured",
+   "It re-renders only when the Provider's parent also re-rendered during the same update"
+  ],
+  "explanation": "Context has no selectors. When the provider's value is not ~Object.is~ equal to the last one, React re-renders every component that calls ~useContext~ on it, and goes straight past ~memo~, since memo only guards props. ~useMemo~ on the value stops re-renders when nothing changed, but here ~user~ really did change, so a new object is right. The solutions are to split it into a ~ThemeContext~ and a ~UserContext~, or to use a store with selectors such as Zustand or Redux for values that change often. Context is dependency injection: a way to pass a value down, not a full state manager.",
+  "say": "\"Context is great for low-frequency values like theme, locale and session. For frequently changing shared state I split contexts or use a store with selectors.\""
+ },
+ {
+  "id": 8,
+  "topic": "React",
+  "level": 2,
+  "question": "In development, a ~useEffect~ that opens a WebSocket connects twice on mount. What is the correct response?",
+  "code": null,
+  "options": [
+   "Return a cleanup that closes the socket; Strict Mode remounts once to expose exactly this gap",
+   "Guard with a ~useRef~ flag so that the effect body can only run the first time",
+   "Remove Strict Mode, because it causes double connections for users in production",
+   "Move the connection into the component body so it runs during render, before effects"
+  ],
+  "explanation": "In development Strict Mode mounts, unmounts and mounts again to check that your effect survives a real remount, which will happen when a user navigates away and back. If connect → disconnect → connect behaves the same as a single connect, the effect is correct. The ~useRef~ guard hides the symptom: the socket still leaks when the component truly unmounts, and may not reconnect after a remount. Strict Mode's double invocation does not run in production. Side effects in render are worse, since React may render a component many times without committing it.",
+  "say": "\"The question is not how to run an effect once, but how to make it work after a remount. That means symmetrical setup and cleanup.\""
+ },
+ {
+  "id": 9,
+  "topic": "React",
+  "level": 2,
+  "question": "A tooltip measures its own height, then moves above its target. It visibly flickers in the wrong place first. Which change fixes it and what does it cost?",
+  "code": null,
+  "options": [
+   "~useLayoutEffect~: it runs before the browser paints, but it blocks painting, so keep it short",
+   "~useEffect~ with an empty array: it runs only once, but the position can later go stale",
+   "~useMemo~: it calculates the height during render, but it uses more memory per tooltip",
+   "~useTransition~: it hides the first position, but it delays the update by one frame"
+  ],
+  "explanation": "~useEffect~ normally runs after paint, so the user sees the first (wrong) position, then the corrected one. ~useLayoutEffect~ runs after React has updated the DOM but before the browser paints, so you can measure and set state, and React re-renders synchronously; only the final position is ever drawn. The price is that it blocks the paint. You cannot measure in ~useMemo~, since the DOM node for this render does not exist yet. Layout effects also do not run on the server, so server HTML cannot contain the measured position.",
+  "say": "\"useEffect is my default. I use useLayoutEffect only when I must read layout and write it back before the user sees a frame.\""
+ },
+ {
+  "id": 10,
+  "topic": "React",
+  "level": 2,
+  "question": "A reviewer flags this code. What is the strongest objection?",
+  "code": "const [visible, setVisible] = useState([]);\nuseEffect(() => {\n  setVisible(todos.filter(t => t.status === filter));\n}, [todos, filter]);",
+  "options": [
+   "~visible~ is derived data: compute it in render, avoiding an extra render and a moment of stale UI",
+   "~filter~ creates a new array, so this effect will run again and cause an infinite loop",
+   "The effect should be ~useLayoutEffect~, so the filtering happens before the browser paints",
+   "~todos~ should be left out of the dependencies, because it changes far too frequently"
+  ],
+  "explanation": "Anything you can calculate from props or state is not state. Here React renders with the old ~visible~, commits, runs the effect, sets state, and renders again. That is double work, and for one pass the list does not match the filter. Write ~const visible = todos.filter(...)~, and wrap it in ~useMemo~ only if profiling shows it is slow. There is no infinite loop, because ~visible~ is not a dependency. Effects are for synchronising with things outside React, such as a network connection, the DOM or a timer. For a backend analogy, this is a denormalised column that you now have to keep in sync.",
+  "say": "\"If I can calculate it during render, it isn't state. I think of duplicated state like a denormalised column: every copy needs synchronising.\""
+ },
+ {
+  "id": 11,
+  "topic": "React",
+  "level": 3,
+  "question": "~color~ changes. Does ~ExpensiveTree~ re-render? (No ~memo~, no compiler.)",
+  "code": "function Picker({ children }) {\n  const [color, setColor] = useState('red');\n  return <div style={{ color }}>\n    <input value={color} onChange={e => setColor(e.target.value)} />\n    {children}\n  </div>;\n}\n// App (no state):\n<Picker><ExpensiveTree /></Picker>",
+  "options": [
+   "No, because ~App~ did not re-render, so ~children~ is the same element reference as before",
+   "Yes, because a state change re-renders every component that sits below it in the DOM",
+   "Yes, because ~children~ is a prop, and passing props always triggers a child render",
+   "No, because React skips any component that receives no props from its parent"
+  ],
+  "explanation": "The ~<ExpensiveTree />~ element was created by ~App~, not ~Picker~. When ~Picker~ re-renders because of its own state, its ~children~ prop is the exact same object it was given last time, and React bails out when it meets an identical element reference. Components re-render based on who created the element (the owner), not on DOM nesting. This composition pattern gives you memo-like behaviour for free. That React skips any component without props is a common false belief: had ~<ExpensiveTree />~ been written inside ~Picker~, it would re-render each time even though it has no props.",
+  "say": "\"Before reaching for memo I use composition: push state down, or lift the expensive content up and pass it as children.\""
+ },
+ {
+  "id": 12,
+  "topic": "React",
+  "level": 3,
+  "question": "You wrap filtering of a 5,000-row list in ~startTransition~ as the user types. Which statement is TRUE?",
+  "code": null,
+  "options": [
+   "The list render becomes interruptible, but the input's own state must be updated outside the transition",
+   "The filtering now runs on a separate thread, so the main thread remains free the whole time",
+   "It works like a debounce, so a search API called on each keystroke now gets fewer requests",
+   "The filtering itself becomes faster, because React splits the array into smaller batches"
+  ],
+  "explanation": "A transition marks an update as non-urgent. React can start rendering the list, be interrupted by a new keystroke, throw that work away and start over. Total work is not reduced and there are no threads; it is about priority. The controlled input must be updated urgently with a normal ~setText(value)~, otherwise the typed character itself lags. You can also use ~useDeferredValue(text)~ for the list. It does not limit network calls: for that you still need debouncing or cancellation. One more trap: React can only interrupt between components, so a single component that takes 300 ms still blocks.",
+  "say": "\"Transitions change priority, not cost. Debounce reduces how often work starts; a transition lets urgent work interrupt it; virtualisation reduces the work itself.\""
+ },
+ {
+  "id": 13,
+  "topic": "React",
+  "level": 3,
+  "question": "Which of these errors WILL be shown by the nearest error boundary in React 19?",
+  "code": null,
+  "options": [
+   "A rejection in an async function passed to the ~startTransition~ that ~useTransition~ returned",
+   "An exception thrown directly inside a normal ~onClick~ handler of a child component",
+   "An exception thrown in a ~setTimeout~ callback that a child scheduled inside an effect",
+   "An exception thrown while the same boundary is rendering its own fallback interface"
+  ],
+  "explanation": "Error boundaries catch errors that React itself is responsible for: rendering, lifecycle and effect code, and, since Actions arrived in React 19, errors from functions passed to the ~useTransition~ version of ~startTransition~. An event handler runs outside rendering, so the screen is still consistent and you handle it with ~try/catch~ and state. A timer callback runs on a stack React does not see. An error in the boundary's own fallback goes up to the next boundary above it. Practical design: put boundaries around independent parts of the page, so one failed widget does not blank everything, and give each a retry button.",
+  "say": "\"Boundaries cover rendering, not event handlers or timers. I place them per feature area with a retry, and I still handle expected failures, such as a validation error, as normal state.\""
+ },
+ {
+  "id": 14,
+  "topic": "React",
+  "level": 2,
+  "question": "When is ~useRef~ the wrong choice?",
+  "code": null,
+  "options": [
+   "When the value is shown on screen, because changing ~ref.current~ does not trigger a render",
+   "When the value must survive re-renders, because refs are recreated on every render",
+   "When the value is a timer id, because refs may only hold DOM nodes or components",
+   "When the value changes inside an event handler, because refs are read-only by then"
+  ],
+  "explanation": "A ref is a mutable box that persists across renders and that React does not watch. That suits timer ids, DOM nodes, abort controllers and the previous value of something. If the user needs to see it, it must be state, or the screen will show an old value until something else happens to cause a render. You should also not read or write ~ref.current~ during render, except for one-time initialisation, since it makes rendering impure and can break under concurrent rendering. A React 19 detail worth knowing: function components accept ~ref~ as an ordinary prop, so new code no longer needs ~forwardRef~.",
+  "say": "\"State is for what the user sees. Refs are for what the code needs to remember without re-rendering.\""
+ },
+ {
+  "id": 15,
+  "topic": "React",
+  "level": 1,
+  "question": "~items~ is an empty array. What does the user see?",
+  "code": "<h2>Your orders</h2>\n{items.length && <OrderList items={items} />}",
+  "options": [
+   "The heading followed by a stray \"0\"",
+   "Only the heading, as 0 is falsy and is skipped",
+   "The heading and an empty order list container",
+   "Nothing, because React throws on a number child"
+  ],
+  "explanation": "~&&~ returns its left operand when that is falsy, so the expression is the number 0. React skips ~false~, ~null~, ~undefined~ and ~true~, but numbers are valid children, so it prints \"0\" (it would print \"NaN\" too). Write ~items.length > 0 && ...~ or use a ternary. The better design point is that an empty list deserves a real empty state, with text such as \"No orders yet\" and a next step, so a ternary is usually what you want. Interviewers like this one because it looks trivial and it still reaches production.",
+  "say": "\"I use an explicit boolean or a ternary, and the ternary reminds me to design the empty state.\""
+ },
+ {
+  "id": 16,
+  "topic": "React",
+  "level": 1,
+  "question": "The profile loads after the first render, and React then warns about an input changing from uncontrolled to controlled. Why?",
+  "code": "<input value={user?.name} onChange={onName} />",
+  "options": [
+   "~value~ is ~undefined~ at first, which means uncontrolled, and becomes a string later",
+   "~onChange~ is missing on the first render, so React treats the field as read-only",
+   "Optional chaining returns ~null~, and React does not permit ~null~ as a text value",
+   "The input has no ~name~ attribute, so React cannot connect it with the user object"
+  ],
+  "explanation": "An input is controlled when ~value~ is neither ~undefined~ nor ~null~. While ~user~ is loading, ~user?.name~ is ~undefined~, so the DOM owns the value. When the data arrives, React takes over, and anything typed in between is overwritten. Using ~user?.name ?? ''~ silences the warning, but the user can still type into a form whose data has not arrived. The better design is to not render the form until the data is loaded (show a skeleton), then mount it with initial values, with ~key={user.id}~ so that a different user resets it. React Hook Form takes the uncontrolled approach on purpose, to avoid a render on every keystroke.",
+  "say": "\"I render the form only once its data exists, and I key it by record id so state starts clean.\""
+ },
+ {
+  "id": 17,
+  "topic": "State",
+  "level": 2,
+  "question": "The user clicks \"Add\", the array in memory grows, but the screen does not change. Why?",
+  "code": "function add(todo) {\n  todos.push(todo);\n  setTodos(todos);\n}",
+  "options": [
+   "~setTodos~ received the same reference, so ~Object.is~ says nothing changed and React bails out",
+   "~push~ returns the new length, so ~setTodos~ was in fact given a number rather than an array",
+   "State updates are asynchronous, so the change shows up only after the next user interaction",
+   "React compares arrays by length, and it had already recorded the new length before the call"
+  ],
+  "explanation": "React decides whether state changed by reference, not by contents. Mutating and passing back the same array looks like no change, so no render is scheduled. Use ~setTodos(prev => [...prev, todo])~. Mutation is dangerous even when it seems to work, because some unrelated render can make the change suddenly appear, and memoised children still miss it. For nested updates you must copy each level you touch, or use Immer, which Redux Toolkit includes: there you write code that looks like mutation, but it produces a new immutable object. Watch out for ~sort~ and ~reverse~, which mutate; use ~toSorted~ or copy first.",
+  "say": "\"React compares references. I treat state as immutable, which is what makes cheap comparison, memo and undo possible.\""
+ },
+ {
+  "id": 18,
+  "topic": "State",
+  "level": 2,
+  "question": "A team keeps API responses in Redux and writes loading flags, refetching and cache expiry by hand. What is the best architectural advice?",
+  "code": null,
+  "options": [
+   "Move server data to a query cache such as TanStack Query, and keep only real client state in a store",
+   "Move everything into React Context, since it is built in and handles cached data without a library",
+   "Keep it in Redux, and persist the store to ~localStorage~ so that the data survives a page reload",
+   "Keep it in Redux, but split the API data into more slices so that each reducer remains small"
+  ],
+  "explanation": "Server state and client state are different problems. Server state is owned elsewhere, shared by other users, asynchronous, and can go stale at any time, so what you hold is a cache. It needs deduplication, staleness rules, background refetching, retries and invalidation. TanStack Query, SWR and RTK Query do this. Client state, such as an open modal, a draft or a selected tab, is synchronous and owned by you. Once server data moves out, the remaining global state is often tiny. A backend engineer can explain this well: you would not hand-write Redis invalidation inside every controller.",
+  "say": "\"First I ask who owns the data. If the server owns it, it's a cache and belongs in a query library. What's left is small: local state first, URL second, a store last.\""
+ },
+ {
+  "id": 19,
+  "topic": "State",
+  "level": 2,
+  "question": "Where should the filters, sort order and page number of an admin table live?",
+  "code": null,
+  "options": [
+   "In the URL's search params, so refresh, back and shared links all reproduce the same view",
+   "In a global store, so that any component is able to read them without prop drilling",
+   "In ~localStorage~, so that the user sees the same filters when they come back tomorrow",
+   "In ~useState~ in the table, as they are UI details that no other part of the app needs"
+  ],
+  "explanation": "If a colleague opening your link should see the same thing, it belongs in the URL. You get refresh safety, working back and forward buttons, bookmarks, and in Next.js the server can read the filters to fetch the right rows. Use ~replace~ rather than ~push~ while typing, so you do not fill the history with an entry per letter, and debounce it. Validate the params, because they are user input: ~?page=-5~ or ~?sort=password~ must not reach the database unchecked. Also reset the page to 1 when a filter changes. ~localStorage~ suits preferences such as column width, and copying the URL into state creates two sources of truth.",
+  "say": "\"The URL is the most underused state manager. If refresh or sharing should keep it, I put it there, and validate it like any other input.\""
+ },
+ {
+  "id": 20,
+  "topic": "State",
+  "level": 3,
+  "question": "Why does a component using this selector re-render after EVERY dispatched action, even unrelated ones?",
+  "code": "const done = useSelector(s => s.todos.filter(t => t.done));",
+  "options": [
+   "~filter~ returns a new array each time, and ~useSelector~ compares results with ~===~",
+   "~useSelector~ subscribes to the whole store, so it always renders after a dispatch",
+   "Selectors have to be declared outside the component, or Redux is unable to cache them",
+   "Redux copies the whole state tree on each action, so every slice gets a new reference"
+  ],
+  "explanation": "After every action ~useSelector~ runs the selector again and compares the result with the previous one by reference. ~filter~, ~map~ and object literals always build something new, so the check fails and the component renders, even if the contents match. Solutions: select the raw ~s.todos~ and derive with ~useMemo~, or use ~createSelector~ from Reselect, which returns the cached output while its inputs are unchanged, or pass ~shallowEqual~. Well-behaved reducers keep the reference of every slice that did not change, so Redux does not copy the whole tree on each action. The same trap exists in Zustand, where ~useShallow~ is the usual fix.",
+  "say": "\"Selectors must return stable references. I select the smallest raw value and derive with a memoised selector.\""
+ },
+ {
+  "id": 21,
+  "topic": "State",
+  "level": 3,
+  "question": "A form uses ~isLoading~, ~isError~ and ~isSuccess~ booleans, and occasionally shows a spinner and an error together. What is the best redesign?",
+  "code": null,
+  "options": [
+   "One ~status~ field as a discriminated union, so impossible combinations cannot be represented",
+   "A ~useEffect~ that watches the three flags and resets the others when one becomes true",
+   "A single ~setState~ call with all three flags, so they are always updated in the same batch",
+   "A priority order in the JSX, checking the error first so that the spinner never shows with it"
+  ],
+  "explanation": "Three booleans give eight combinations, and only about four are valid. Model the valid ones: ~{status:'idle'} | {status:'loading'} | {status:'error', message} | {status:'success', data}~. TypeScript then refuses to let you read ~data~ unless ~status~ is ~'success'~, and a ~switch~ with an exhaustive check makes you handle each case. ~useReducer~ fits well here, because it describes events (\"submitted\", \"failed\") rather than scattered setters. The other options keep the invalid states and try to hide them. It is the same thinking as a database CHECK constraint: make bad data impossible rather than cleaning it up later.",
+  "say": "\"I make impossible states unrepresentable with a status union. It's the frontend version of putting a constraint in the schema.\""
+ },
+ {
+  "id": 22,
+  "topic": "State",
+  "level": 2,
+  "question": "~EditUser~ still shows the first user's name after the parent passes a different ~user~. What is the cleanest fix?",
+  "code": "function EditUser({ user }) {\n  const [name, setName] = useState(user.name);\n  ...\n}",
+  "options": [
+   "Render ~<EditUser key={user.id} user={user} />~ so a new user mounts a fresh form",
+   "Add an effect that calls ~setName(user.name)~ whenever the ~user~ prop changes",
+   "Wrap ~EditUser~ in ~memo~ so that it re-initialises when its props are different",
+   "Pass a function, ~useState(() => user.name)~, so the value is computed each render"
+  ],
+  "explanation": "The argument to ~useState~ is only the initial value; React ignores it on later renders. The effect version works in simple cases but renders once with the wrong name, must be repeated for each field, and has a nasty side effect: if the parent refetches and passes a new object for the same user, it wipes what the person is typing. A key ties the form's lifetime to the record's identity and resets all of its state, including children, in one line. The function form only avoids repeating an expensive initial calculation; it still runs once.",
+  "say": "\"Copying props into state is a smell, except for a draft. For a draft, I key the form by record id so its lifetime matches the record.\""
+ },
+ {
+  "id": 23,
+  "topic": "Data fetching",
+  "level": 3,
+  "question": "A search effect fetches on every change of ~q~. The user types \"re\" and then \"react\", and sees results for \"re\". Which fix addresses the ROOT cause?",
+  "code": "useEffect(() => {\n  fetch('/api/search?q=' + q)\n    .then(r => r.json())\n    .then(setResults);\n}, [q]);",
+  "options": [
+   "Cancel or ignore the old request in the effect's cleanup, using ~AbortController~ or an ignore flag",
+   "Debounce the input by 300 ms so that only one request can be in flight at any given time",
+   "Make the callback ~async~ and ~await~ both steps, so the responses are handled in order",
+   "Add an index on the search column so that the shorter query always returns quickly enough"
+  ],
+  "explanation": "Responses can arrive out of order: \"re\" matches more rows, takes longer, and lands after \"react\", overwriting the right answer. Cleanup runs before the next effect, so ~return () => controller.abort()~ makes the old response irrelevant (ignore the ~AbortError~). Debouncing lowers the number of requests and is worth adding, but two requests that are 300 ms apart can still overlap on a slow network, so the race remains. ~await~ orders steps inside one request, not between requests. TanStack Query solves this by keying results by ~q~, so an old response goes into its own cache entry.",
+  "say": "\"Debounce reduces load, cancellation fixes correctness, and I want both. With a query library the key handles the race for me.\""
+ },
+ {
+  "id": 24,
+  "topic": "Data fetching",
+  "level": 3,
+  "question": "TanStack Query v5 with default options. A list is loaded, the user leaves the page, and returns after one minute. What happens?",
+  "code": null,
+  "options": [
+   "Cached data shows at once and a background refetch runs, as data is stale immediately but kept 5 minutes",
+   "A full loading state appears, because the cache is cleared as soon as the last component unmounts",
+   "Cached data shows and no request is made, because the default ~staleTime~ is set to five minutes",
+   "Nothing is cached, because ~gcTime~ defaults to 0 and has to be configured before it is useful"
+  ],
+  "explanation": "Two clocks get confused all the time. ~staleTime~ (default 0) says how long data is considered fresh; while fresh, no automatic refetch happens. ~gcTime~ (default 5 minutes, called ~cacheTime~ in v4) says how long unused data stays in memory after the last component using it unmounts. So on return the entry is still there and is shown instantly, but it is stale, so a refetch runs on mount: stale-while-revalidate. The same default explains the \"why does it refetch when I focus the window?\" surprise. In practice you set a ~staleTime~ that suits the data, for example a minute for a list and longer for countries.",
+  "say": "\"staleTime decides when to refetch; gcTime decides when to forget. I set staleTime per type of data, based on how wrong it is allowed to be.\""
+ },
+ {
+  "id": 25,
+  "topic": "Data fetching",
+  "level": 3,
+  "question": "In TanStack Query v5, this shows a spinner forever before the user picks a project. Why?",
+  "code": "const { data, isPending } = useQuery({\n  queryKey: ['project', id],\n  queryFn: () => getProject(id),\n  enabled: !!id,\n});\nif (isPending) return <Spinner />;",
+  "options": [
+   "A disabled query with no data is still ~pending~; use ~isLoading~, which also needs an active fetch",
+   "~enabled~ is only read on the first render, so the query never starts after ~id~ becomes available",
+   "The key contains ~undefined~, so the query cannot be cached and is restarted on every single render",
+   "~isPending~ means a request is in flight, so the request must have been sent with a missing ~id~"
+  ],
+  "explanation": "v5 separates two questions. ~status~ asks \"do we have data?\": ~pending~ means no data yet. ~fetchStatus~ asks \"is a request running?\": ~fetching~, ~paused~ or ~idle~. A disabled query is ~pending~ and ~idle~: no data and nobody getting it. ~isLoading~ equals ~isPending && isFetching~, so it is false here. The better design is to have a separate state for \"nothing selected\", such as \"Choose a project\". For background activity use ~isFetching~ with a subtle indicator instead of replacing visible content by a spinner.",
+  "say": "\"There are two axes: do I have data, and is a request running. Mixing them gives you infinite spinners or content that flashes away on refetch.\""
+ },
+ {
+  "id": 26,
+  "topic": "Data fetching",
+  "level": 2,
+  "question": "Changing the status filter does not change the table, though the request function uses it. What is wrong?",
+  "code": "useQuery({\n  queryKey: ['bookings'],\n  queryFn: () => getBookings({ status, page }),\n});",
+  "options": [
+   "~status~ and ~page~ are missing from the key, so all variants share one cache entry",
+   "~queryFn~ is an inline function, so it captures only the first ~status~ it ever sees",
+   "~status~ is an object property, so the library needs a custom equality function here",
+   "The query needs ~refetchOnWindowFocus~ before it can react to a changed filter value"
+  ],
+  "explanation": "The query key is both the cache key and the dependency list. With a constant key, the library sees the same query and has no reason to fetch, and if it does refetch, it overwrites the entry other filters are using. Use ~['bookings', { status, page }]~. Structured keys also give you hierarchical invalidation: ~invalidateQueries({ queryKey: ['bookings'] })~ matches every variant. Add ~placeholderData: keepPreviousData~ to avoid flashing empty between pages. It is the same rule as naming Redis keys: leaving the tenant or user id out of a key is how one customer sees another customer's data.",
+  "say": "\"Everything the fetch function depends on goes in the key. Same rule as a Redis key: miss a parameter and you serve the wrong data.\""
+ },
+ {
+  "id": 27,
+  "topic": "Data fetching",
+  "level": 3,
+  "question": "In an optimistic update, why call ~await queryClient.cancelQueries(...)~ before writing to the cache?",
+  "code": null,
+  "options": [
+   "A refetch already in flight could land afterwards and overwrite the optimistic value with old data",
+   "The library locks a query while it is fetching, so ~setQueryData~ would throw without the cancel",
+   "It cancels any earlier mutation by this user, so that only the last click reaches the server",
+   "It frees memory used by the previous snapshot, which otherwise remains in the cache for good"
+  ],
+  "explanation": "Sequence: a background refetch starts, the user clicks \"like\", you write 11, then the refetch returns the older 10, and the like flickers off. The full recipe is: cancel outgoing queries, snapshot the current value, write the optimistic value, return the snapshot as context, restore it in ~onError~, and invalidate in ~onSettled~ so that the server has the last word. Good judgment matters more than the recipe: use it where success is very likely and undoing is painless (likes, toggles, reordering). Do not use it for payments or for booking a slot that somebody else may have taken. React's own ~useOptimistic~ handles simpler cases, and falls back to the real state when the action ends.",
+  "say": "\"Cancel, snapshot, write, roll back on error, invalidate at the end. And I don't do optimistic UI where failure is likely or costly, such as payments.\""
+ },
+ {
+  "id": 28,
+  "topic": "Data fetching",
+  "level": 3,
+  "question": "An infinite feed using ~LIMIT 20 OFFSET 20~ shows some posts twice when new posts are being published. What is the right fix?",
+  "code": null,
+  "options": [
+   "Cursor pagination on a unique, stable sort such as ~(created_at, id)~, continuing after the last row seen",
+   "Deduplicate by id in the client, since the server has no way to know what the user already has",
+   "Wrap each page request in a serializable transaction, so that the pages are mutually consistent",
+   "Increase the page size to 100, so that fewer requests happen while posts are being inserted"
+  ],
+  "explanation": "Offset counts rows from the top. If three posts arrive between page 1 and page 2, everything shifts down by three, and page 2 repeats the last three; deletions make you skip rows. A cursor says \"give me 20 rows after this exact one\", so inserts at the top do not matter. It also stays fast with an index, whereas ~OFFSET 100000~ makes the database walk past 100,000 rows. The tie-breaker ~id~ matters, as two posts may share a timestamp. The cost is that you cannot jump to page 57, so an admin table with page numbers may reasonably keep offset. Client deduplication hides duplicates but not missing rows.",
+  "say": "\"Cursor for feeds, offset for small tables with page numbers. The cursor needs a unique tie-breaker and a matching composite index.\""
+ },
+ {
+  "id": 29,
+  "topic": "Data fetching",
+  "level": 1,
+  "question": "The API returns a 500 with a JSON body. Which line runs?",
+  "code": "try {\n  const res = await fetch('/api/orders');\n  const data = await res.json();\n  setOrders(data);          // A\n} catch (e) {\n  setError(e);              // B\n}",
+  "options": [
+   "A, because ~fetch~ rejects only on network-level failure, not on HTTP error status",
+   "B, because any status that is outside the 200 to 299 range rejects the promise",
+   "B, because ~res.json()~ throws whenever the response status is an error",
+   "Neither, because the promise stays pending until the server returns a success"
+  ],
+  "explanation": "~fetch~ resolves as soon as response headers arrive, whatever the status. A 404 or 500 is a successful exchange at the network level, so you must check ~if (!res.ok) throw ...~. It rejects for DNS failure, a dropped connection, a CORS block or an abort. Here the error body is stored as if it were orders, and the crash appears later, at ~orders.map is not a function~, far from the cause. Axios behaves differently: it rejects outside 2xx by default. This matters for TanStack Query too, as a query function must throw for the library to know that it failed and to retry. ~fetch~ also has no default timeout; use ~AbortSignal.timeout(ms)~.",
+  "say": "\"fetch doesn't reject on 4xx or 5xx. I use one small API client that checks ok, parses errors into a typed shape and sets a timeout.\""
+ },
+ {
+  "id": 30,
+  "topic": "Data fetching",
+  "level": 3,
+  "question": "A \"Pay\" request times out on the client. The user presses the button again. What design prevents a double charge?",
+  "code": null,
+  "options": [
+   "The client creates one idempotency key per attempt to pay, and the server stores it with the result",
+   "The button is disabled after the first click and enabled again once the request finishes or fails",
+   "The client retries with exponential backoff, so that the server has time to finish the first request",
+   "The endpoint becomes a ~PUT~, since the HTTP specification guarantees that ~PUT~ runs only once"
+  ],
+  "explanation": "A timeout tells you nothing about whether the server did the work. The key must be generated once per intention (when the payment form is opened, not on each click) and re-sent on each retry. The server saves the key under a unique constraint, together with the response, and returns the saved response for a repeat. The insert must be atomic, or two parallel requests both pass the check. Disabling the button is good UX but does not cover refreshes, two tabs or automatic retries. ~PUT~ being idempotent is a promise that your implementation must keep, not something that HTTP enforces.",
+  "say": "\"After a timeout the outcome is unknown. So I make retries safe with an idempotency key and a unique constraint, and disabling the button is only for UX.\""
+ },
+ {
+  "id": 31,
+  "topic": "Data fetching",
+  "level": 2,
+  "question": "Three independent queries of 200 ms each make this Server Component take 600 ms. What is the best improvement?",
+  "code": "const user = await getUser(id);\nconst orders = await getOrders(id);\nconst ads = await getAds(id);",
+  "options": [
+   "Start them together with ~Promise.all~, and stream the slow, less important part behind ~Suspense~",
+   "Move all three to ~useEffect~ in Client Components, because the browser runs requests in parallel",
+   "Wrap each function in ~React.cache~, so that the three calls are merged into one database query",
+   "Mark the component ~'use client'~, so that awaiting no longer blocks the server from responding"
+  ],
+  "explanation": "This is a waterfall: each ~await~ delays the start of the next, though none needs the previous result. ~Promise.all~ brings it to about 200 ms. Then ask what the user needs first: ads should not delay the page, so put them in their own component inside ~<Suspense>~ and they stream in later. Waterfalls also hide in component trees, when a parent fetches, renders a child, and only then does the child fetch. Moving to ~useEffect~ makes it worse: download JS, hydrate, then fetch over the user's network. ~React.cache~ removes duplicate calls with the same arguments in one request; it does not merge different ones. Note that ~Promise.all~ fails if any one of them fails, so use ~allSettled~ for optional data.",
+  "say": "\"I look for sequential awaits that don't depend on each other, run those in parallel, and stream the slow non-critical part so it can't block the page.\""
+ },
+ {
+  "id": 32,
+  "topic": "Data fetching",
+  "level": 2,
+  "question": "A dashboard is showing data when a background refetch fails. What should the interface do?",
+  "code": null,
+  "options": [
+   "Keep showing the data, and add a quiet notice that it may be out of date, with a retry",
+   "Replace the content by a full error screen, so that nobody acts on outdated figures",
+   "Clear the data and show the skeleton again, until a later automatic retry succeeds",
+   "Show nothing to the user, and record the failure in the monitoring system only"
+  ],
+  "explanation": "Order of checks matters. If you write ~if (error) return <ErrorPage />~ first, a brief network drop destroys a perfectly useful screen. Check for data first: if there is data, show it, plus an indicator when there is an error too. A full error state is for when there is nothing to show. Hiding the failure is not honest either, because the user believes the figures are live. A complete list of states to design is: first load, empty, partial, error without data, error with stale data, refreshing, offline, and no permission. The job description asks for loading and error states \"thoughtfully\", so listing these is a strong answer.",
+  "say": "\"I check for data before error, so a failed refresh doesn't wipe a working screen. And I ask the designer about empty, partial, stale and no-permission states early.\""
+ },
+ {
+  "id": 33,
+  "topic": "Next.js",
+  "level": 2,
+  "question": "On a first page load in the App Router, where does a component marked ~'use client'~ render?",
+  "code": null,
+  "options": [
+   "On the server to produce HTML, and then again in the browser, where it is hydrated",
+   "Only in the browser, which is why its content is missing from the page's source",
+   "Only on the server, while the browser receives its event handlers in the RSC payload",
+   "In the browser first, and then the result is sent to the server so that it can be cached"
+  ],
+  "explanation": "~'use client'~ does not mean \"client only\". It marks a boundary: this module and everything it imports goes in the JavaScript bundle and can use state, effects and browser APIs. For the first load it is still pre-rendered to HTML on the server, which is why ~window~ in its body throws a \"window is not defined\" error. Server Components are the ones that render only on the server; their code never ships to the browser, and only their output does. The boundary covers imports, so you need the directive at the entry point, not in every file. Put it as low in the tree as possible, on the interactive leaf rather than on the whole page.",
+  "say": "\"'use client' marks where the bundle begins, not where rendering happens. I keep it at the leaves, so most of the page ships no JavaScript.\""
+ },
+ {
+  "id": 34,
+  "topic": "Next.js",
+  "level": 3,
+  "question": "A client ~Tabs~ component must contain a Server Component that reads the database. What is the correct approach?",
+  "code": null,
+  "options": [
+   "Let a Server Component parent pass it through as ~children~, so that ~Tabs~ never imports it",
+   "Import it inside ~Tabs~, because Next.js detects async components and keeps them on the server",
+   "Add ~'use server'~ at the top of its file, so that ~Tabs~ is able to import and render it",
+   "Import it inside ~Tabs~ using ~next/dynamic~ with ~ssr: true~ to make it run on the server"
+  ],
+  "explanation": "Whatever a client module imports becomes client code, so importing the database component pulls the driver into the browser bundle or fails the build. But a Server Component can render ~<Tabs><Report /></Tabs>~: ~Report~ is rendered on the server and its output is passed to ~Tabs~ as an already finished slot. So the rule is about imports, not nesting. ~'use server'~ is a common trap: it does not mark Server Components (they are the default); it exposes functions as Server Actions callable from the client. Props that cross the boundary must be serialisable, so you cannot pass an ordinary function, though you can pass a Server Action. Add ~import 'server-only'~ to data modules so that a mistake fails the build.",
+  "say": "\"Client components can render server components as children but can't import them. And 'use server' is for actions, not for server components.\""
+ },
+ {
+  "id": 35,
+  "topic": "Next.js",
+  "level": 3,
+  "question": "CI builds one Docker image, tests it in staging, and promotes the same image to production. Production's browser code calls the staging API. Why?",
+  "code": null,
+  "options": [
+   "~NEXT_PUBLIC_API_URL~ was inlined into the JavaScript at build time, so runtime values are ignored",
+   "Production's CDN cached the staging HTML, since both of the environments share one build ID",
+   "Environment variables in a container are read once at start, so the pod needs another restart",
+   "Next.js loads ~.env.staging~ before ~.env.production~, so the first value to be defined wins"
+  ],
+  "explanation": "Variables with the ~NEXT_PUBLIC_~ prefix are replaced by their literal text during ~next build~. The bundle now contains the staging URL as a string, and changing the container's environment does nothing for browser code. Options: call a relative path such as ~/api~ and let the server or ingress route it; read the value at runtime on the server and pass it down as a prop; or build per environment, which gives up \"build once, deploy many\". Server-side ~process.env~ in a dynamically rendered page is read at runtime and works normally. And of course, anything with that prefix is public, so never put a secret there.",
+  "say": "\"NEXT_PUBLIC variables are compiled in, not read at runtime. To promote one image across environments, I keep browser calls relative or pass config from the server.\""
+ },
+ {
+  "id": 36,
+  "topic": "Next.js",
+  "level": 2,
+  "question": "This Client Component causes a hydration error for users outside the server's time zone. What is the best explanation and fix?",
+  "code": "<p>{new Date(booking.startsAt).toLocaleString()}</p>",
+  "options": [
+   "Server and browser format differently; pass an explicit locale and time zone so that both agree",
+   "~Date~ cannot be used in Client Components; the formatting must be done in a Server Action",
+   "~startsAt~ is serialised as a string, so React compares a string with a date and rejects it",
+   "Hydration happens before effects, so the whole page should be rendered with ~ssr: false~"
+  ],
+  "explanation": "Hydration expects the first browser render to match the server HTML. ~toLocaleString()~ uses the machine's locale and time zone: UTC and en-US on the server, something else in the browser. For a property viewing in London the right answer is a product decision: show London time to everybody, with ~timeZone: 'Europe/London'~, and label it. If you truly need the viewer's own zone, render a stable value first and update after mounting. ~suppressHydrationWarning~ only silences the mismatch for that element's own text. Other common causes are ~Math.random()~, ~typeof window~ checks in render, invalid nesting such as a ~<div>~ in a ~<p>~, and browser extensions.",
+  "say": "\"Hydration errors mean the first client render differed from the server. I remove the source of difference, and for dates I pass an explicit time zone.\""
+ },
+ {
+  "id": 37,
+  "topic": "Next.js",
+  "level": 2,
+  "question": "In Next.js 15 and later, what does a plain ~fetch(url)~ in a Server Component do by default?",
+  "code": null,
+  "options": [
+   "It is not stored in the persistent data cache; you have to opt in to caching for that explicitly",
+   "It is cached indefinitely until a deploy, exactly as it was in Next.js 13 and Next.js 14",
+   "It is cached for five minutes, then revalidated in the background when the next visitor arrives",
+   "It is cached in the browser through HTTP headers, but it is never deduplicated on the server"
+  ],
+  "explanation": "In versions 13 and 14 ~fetch~ was cached by default, which surprised many teams with stale pages. Version 15 reversed that: you opt in with ~cache: 'force-cache'~ or ~next: { revalidate: 60 }~. Two subtleties. First, identical GET fetches within one render are still memoised, which is a different layer that lasts for one request. Second, an uncached fetch does not by itself make the page dynamic in the older model, so a route may still be prerendered at build time and look frozen. Next.js 16 adds the clearer Cache Components model: everything is uncached unless you write ~'use cache'~, and uncached work sits behind ~Suspense~.",
+  "say": "\"Caching is opt-in since 15. When I join a Next project, I check the version first, because the same line of code behaves differently between 14, 15 and 16.\""
+ },
+ {
+  "id": 38,
+  "topic": "Next.js",
+  "level": 3,
+  "question": "Next.js 16: a user edits their post and is redirected to it. They must see the new text at once. Which call belongs in the Server Action?",
+  "code": null,
+  "options": [
+   "~updateTag('post-1')~, which expires the entry so that the next read waits for fresh data",
+   "~revalidateTag('post-1', 'max')~, which serves old content while it refreshes behind the scenes",
+   "~router.refresh()~, which clears the server's cache for that route before the redirect happens",
+   "~cacheLife('seconds')~, which shortens the life of the existing entry to nearly zero"
+  ],
+  "explanation": "This is read-your-own-writes. ~updateTag~ can only be called in Server Actions; it expires the tag immediately, so the next request waits for new data. ~revalidateTag(tag, 'max')~ uses stale-while-revalidate: the first visitor afterwards may still get the old version while the refresh runs, which is right for a CMS webhook or a catalogue where a short delay is harmless, and it also works in Route Handlers. ~router.refresh()~ is a client function and does not clear tagged server data. ~cacheLife~ is set inside the cached function to define its lifetime; it is not an invalidation call.",
+  "say": "\"I ask who needs to see the change. The person who made it needs read-your-own-writes, so updateTag. Everyone else can take stale-while-revalidate.\""
+ },
+ {
+  "id": 39,
+  "topic": "Next.js",
+  "level": 3,
+  "question": "With Cache Components enabled, a function marked ~'use cache'~ calls ~cookies()~ to find the user. What is the right design?",
+  "code": null,
+  "options": [
+   "Read the cookie outside, pass the user id as an argument, and let it become part of the cache key",
+   "Leave it, because Next.js automatically creates a separate cache entry for every distinct cookie",
+   "Add ~cacheTag(userId)~ within the function, so that the entry is separated from other users' data",
+   "Wrap the call to ~cookies()~ in ~Suspense~ within the cached function so that it can resolve later"
+  ],
+  "explanation": "A shared cached function is not allowed to read request data such as ~cookies()~ or ~headers()~, and Next.js raises an error. That is a safety feature: a cache whose result depends on something not in its key can serve one user's data to another. Arguments and captured outer values are part of the key, so ~getDashboard(userId)~ gets an entry per user. Read the session in an uncached component behind ~Suspense~ and pass down the verified id. Tags are only for invalidation, not for separation. There is also ~'use cache: private'~ for personal data that is kept only in the browser. Ask as well whether per-user caching is worthwhile, given its low hit rate.",
+  "say": "\"A cache key must contain everything the result depends on. For user data that's the user id, or I don't share-cache it at all.\""
+ },
+ {
+  "id": 40,
+  "topic": "Next.js",
+  "level": 3,
+  "question": "Only admins see the Delete button, which calls this Server Action. What is the problem?",
+  "code": "'use server';\nexport async function deleteUser(id: string) {\n  await db.user.delete({ where: { id } });\n}",
+  "options": [
+   "It is a public HTTP endpoint, so it has to check the session, the role and the input by itself",
+   "Server Actions cannot access the database directly, so this should call a Route Handler instead",
+   "It lacks a CSRF token, which has to be created manually for every action that changes any data",
+   "Nothing, because the action's ID is encrypted and is only sent to the browsers of admin users"
+  ],
+  "explanation": "A Server Action looks like a function call but compiles to a POST endpoint. Anyone who gets the action ID can call it with any arguments, and hiding a button is not access control. TypeScript's ~id: string~ is not checked at runtime either. So each action must authenticate, authorise (is this person an admin, and of this tenant?), and validate input with something like Zod. Unguessable IDs and removal of unused actions reduce exposure, but the Next.js docs still tell you to treat them as public. For CSRF, actions accept only POST and compare Origin with Host, which covers the usual case. This is where your backend experience is a real advantage.",
+  "say": "\"I treat a Server Action exactly like a REST endpoint: authenticate, authorise, validate. The UI hiding a button is convenience, not security.\""
+ },
+ {
+  "id": 41,
+  "topic": "Next.js",
+  "level": 3,
+  "question": "A team performs all its authorisation in Next.js middleware (called ~proxy~ since version 16). What is the best criticism?",
+  "code": null,
+  "options": [
+   "It is good for quick redirects, but the real check belongs next to the data, where it cannot be bypassed",
+   "It runs in the browser before navigation, so that users are able to disable it using their dev tools",
+   "It runs only on the first page load, so that client-side navigations are never checked by it",
+   "It cannot read cookies, so it is forced to trust a user id that is sent by the client in a header"
+  ],
+  "explanation": "Middleware works on paths and matchers. One wrong matcher, one new route, or one Server Action used from a different page, and the check is gone. There was a real case: CVE-2025-29927 allowed attackers to skip Next.js middleware with a crafted header. Use it for optimistic things, such as redirecting visitors without a session cookie, setting the locale, or headers. Then verify the session and permission in a data access layer that every page, action and handler goes through. With row-level security, as on your CV, the database becomes the last line of defence. It does run for client navigations and it can read cookies, so those options are false.",
+  "say": "\"Defence in depth: the proxy redirects early for UX, the data layer enforces permission, and row-level security catches whatever we forget.\""
+ },
+ {
+  "id": 42,
+  "topic": "Next.js",
+  "level": 3,
+  "question": "A layout and a page both call ~getCurrentUser()~, which uses Prisma. How many queries run per request, and how would you get to one?",
+  "code": null,
+  "options": [
+   "Two; wrap the function in ~React.cache~, since only ~fetch~ calls are deduplicated automatically",
+   "One, because Next.js deduplicates any identical async function call that is made in one render",
+   "Two; pass the user from the layout to the page as a prop, which is the recommended pattern",
+   "One, because Prisma keeps recent query results in memory and returns them for the same input"
+  ],
+  "explanation": "React memoises identical GET ~fetch~ calls during one server render. A database client is not ~fetch~, so nothing deduplicates it. ~const getCurrentUser = cache(async () => ...)~ gives you memoisation that lasts for one request only, so there is no danger of leaking between users. A layout cannot pass props to its page, because ~children~ is already an element; that is why \"fetch where you need it, and deduplicate\" is the intended pattern. Do not confuse the layers: ~React.cache~ lives for one request, while ~'use cache'~ or Redis persists across requests. Also, ~cache~ compares object arguments by reference, so pass an id and not a new object.",
+  "say": "\"React.cache is per-request memoisation, like a DataLoader. It lets each component ask for what it needs without extra queries.\""
+ },
+ {
+  "id": 43,
+  "topic": "Next.js",
+  "level": 3,
+  "question": "Why is an authentication check in ~app/dashboard/layout.tsx~ not enough to protect the pages below it?",
+  "code": null,
+  "options": [
+   "Layouts do not re-render when you navigate between their child pages, so the check may not run again",
+   "Layouts are always Client Components, so the check runs in the browser and can be skipped by the user",
+   "Layouts render after their pages, so the protected data has already been sent when the check starts",
+   "Layouts are cached at build time, so the check only ever sees the user who triggered the deployment"
+  ],
+  "explanation": "Partial rendering is a feature: when you move from ~/dashboard/a~ to ~/dashboard/b~, the shared layout stays mounted and keeps its state, and only the page segment is requested. A session that expired in between is not noticed by the layout. Pages and layouts can also render in parallel, so a page may have started fetching data regardless of the layout's decision. And Server Actions do not pass through the layout at all. Put the check in the data function that each page calls. If you do need a wrapper that remounts at every navigation, such as for an enter animation, that is what ~template.tsx~ is for.",
+  "say": "\"Layouts persist across navigation. That's great for state, but it means authorisation belongs in the data access function, not in the layout.\""
+ },
+ {
+  "id": 44,
+  "topic": "Next.js",
+  "level": 3,
+  "question": "The skeleton never appears; the page is blank for two seconds and then complete. Why?",
+  "code": "export default async function Page() {\n  const orders = await getOrders();   // 2 s\n  return (\n    <Suspense fallback={<Skeleton />}>\n      <OrderTable orders={orders} />\n    </Suspense>\n  );\n}",
+  "options": [
+   "The ~await~ is in ~Page~, above the boundary; the component that waits has to be inside ~Suspense~",
+   "~Suspense~ works only with ~React.lazy~ and with client-side libraries, not with a server ~await~",
+   "~Skeleton~ must be a Client Component, since a Server Component cannot be shown while streaming",
+   "~getOrders~ must use ~fetch~, because ~Suspense~ is unable to detect a pending database query"
+  ],
+  "explanation": "A boundary catches only suspension that happens beneath it. ~Page~ itself waits for two seconds before it returns any JSX, so React does not even know there is a ~Suspense~. Move the ~await getOrders()~ into ~OrderTable~, or pass the promise down without awaiting and unwrap it with ~use(promise)~ in a Client Component. Another option is ~loading.tsx~, which wraps the entire page in a boundary. With Cache Components, Next.js flags uncached work outside a boundary for you. Where you place boundaries is a UX decision: too few and the slowest part blocks everything, too many and the page pops in piece by piece.",
+  "say": "\"Suspense only catches what suspends below it. I push the await down into the component that needs the data, and choose boundaries by what should appear together.\""
+ },
+ {
+  "id": 45,
+  "topic": "Next.js",
+  "level": 3,
+  "question": "After saving, the user sees \"Something went wrong\", although the row was saved. What is the bug?",
+  "code": "try {\n  await savePost(data);\n  redirect('/posts');\n} catch (e) {\n  return { error: 'Something went wrong' };\n}",
+  "options": [
+   "~redirect()~ works by throwing a special error, which this ~catch~ block swallows",
+   "~redirect()~ is not awaited, so the function returns before navigation can start",
+   "~redirect()~ is only available in Server Components, and it fails inside an action",
+   "~savePost~ has not committed yet when ~redirect~ runs, so the new page cannot find it"
+  ],
+  "explanation": "~redirect~, ~notFound~ and similar functions interrupt rendering by throwing an error that Next.js recognises higher up. A broad ~try/catch~ intercepts it and treats it as a failure. Put ~redirect~ after the ~try/catch~ block, so that only ~savePost~ is guarded. It is a good example of why catch blocks should be narrow: catch what you can handle and let the rest pass. Worse still, a user who sees that error will submit again and create a duplicate, so the bug damages data and not only the message. Its TypeScript return type is ~never~, which hints that it does not return normally.",
+  "say": "\"redirect throws by design, so I keep it outside try/catch. In general I keep try blocks as small as possible.\""
+ },
+ {
+  "id": 46,
+  "topic": "JS, TS & CSS",
+  "level": 3,
+  "question": "What is the order of the output?",
+  "code": "console.log(1);\nsetTimeout(() => console.log(2), 0);\n(async () => {\n  console.log(3);\n  await null;\n  console.log(4);\n})();\nPromise.resolve().then(() => console.log(5));\nconsole.log(6);",
+  "options": [
+   "1, 3, 6, 4, 5, 2",
+   "1, 6, 3, 4, 5, 2",
+   "1, 3, 6, 5, 4, 2",
+   "1, 3, 4, 6, 5, 2"
+  ],
+  "explanation": "An async function runs synchronously until its first ~await~, so 3 is printed straight after 1. ~await null~ schedules the rest as a microtask, then control returns to the outer code, which queues the second microtask and prints 6. When the call stack is empty, all microtasks run in the order they were queued: 4 and then 5. Only after the microtask queue is empty does the event loop take the next task, the timer, printing 2. Two practical consequences: ~await~ on something already resolved still yields, and an endless chain of microtasks can starve timers and rendering. In Node, ~process.nextTick~ runs before promise microtasks (in CommonJS).",
+  "say": "\"Synchronous code first, then all microtasks in order, then one macrotask. An async function is synchronous up to the first await.\""
+ },
+ {
+  "id": 47,
+  "topic": "JS, TS & CSS",
+  "level": 2,
+  "question": "Why does \"done\" print before any email has been sent, and what is the best fix for 500 recipients?",
+  "code": "users.forEach(async (u) => {\n  await sendEmail(u);\n});\nconsole.log('done');",
+  "options": [
+   "~forEach~ ignores the returned promises; use a concurrency-limited pool, or a queue with retries",
+   "~forEach~ is asynchronous itself; put ~await~ before ~users.forEach~ and it will wait properly",
+   "~await~ has no effect in arrow functions; use a regular ~function~ inside ~forEach~ instead",
+   "~sendEmail~ is being called in parallel; the only correct fix is ~Promise.all~ over all 500"
+  ],
+  "explanation": "~forEach~ discards whatever the callback returns, so nobody awaits those promises, and a failure becomes an unhandled rejection, which ends a Node process by default. Awaiting ~forEach~ awaits ~undefined~. A ~for...of~ loop with ~await~ is correct but sequential, therefore slow. ~Promise.all~ over all 500 fires them at once, hits the provider's rate limit, and one rejection hides the results of the rest. Limit concurrency (for example with ~p-limit~), and use ~allSettled~ to see which ones failed. For real email, use a queue such as BullMQ, so that work survives a restart and retries individually.",
+  "say": "\"forEach doesn't await. For bulk work, I'd put jobs on a queue with limited concurrency, retries and idempotency, instead of doing it inside the request.\""
+ },
+ {
+  "id": 48,
+  "topic": "JS, TS & CSS",
+  "level": 2,
+  "question": "What does this line guarantee at runtime?",
+  "code": "const user = (await res.json()) as User;",
+  "options": [
+   "Nothing; the assertion is erased, so the data must be validated with a schema at the boundary",
+   "That ~user~ has every required field, because TypeScript throws an error when one is missing",
+   "That unknown fields are removed, so that only the properties declared in ~User~ will remain",
+   "That wrong primitive types are converted, so that a numeric string becomes a real number"
+  ],
+  "explanation": "TypeScript types disappear at compile time. ~as~ tells the compiler to trust you; it checks nothing. If the backend renames ~name~ to ~fullName~, the build still passes and you get ~undefined~ deep in a component. At trust boundaries (API responses, forms, webhooks, URL params, ~localStorage~) treat data as ~unknown~ and parse it with Zod or similar, then derive the type with ~z.infer~ so that there is one source of truth. Within the boundary, trust the types and do not validate again everywhere. To avoid drift between front end and back end, generate types from OpenAPI or use tRPC. ~unknown~ forces you to check first, while ~any~ switches checking off and spreads.",
+  "say": "\"Types are compile-time claims. I validate at the edges with a schema, infer the type from it, and trust it inside.\""
+ },
+ {
+  "id": 49,
+  "topic": "JS, TS & CSS",
+  "level": 3,
+  "question": "In a flex row, a long title with ~text-overflow: ellipsis~ pushes the button off the card and is never cut. It already has ~overflow: hidden~ and ~white-space: nowrap~; its flex-item wrapper does not. What is missing?",
+  "code": null,
+  "options": [
+   "~min-width: 0~ on the wrapper, because flex items will not shrink below their content width",
+   "~flex-wrap: wrap~ on the row, because an ellipsis needs the line to be able to break first",
+   "~width: 100%~ on the title, because percentage widths are resolved before flex shrinking",
+   "~flex-shrink: 1~ on the wrapper, because flex items do not shrink unless you ask them to"
+  ],
+  "explanation": "Flex items have ~min-width: auto~ by default, which for an item with visible overflow means \"never smaller than my minimum content\". With ~nowrap~ text, the minimum content is the entire line. ~flex-shrink~ is already 1 by default, but the automatic minimum stops it. Setting ~min-width: 0~ (~min-w-0~ in Tailwind) lets the wrapper shrink, and then the ellipsis can work. CSS Grid has the same trap: ~1fr~ means ~minmax(auto, 1fr)~, so use ~minmax(0, 1fr)~. This is one of the most common reasons that a layout looks right with the designer's short sample text and breaks with real data.",
+  "say": "\"Flex and grid children default to min-width auto. I set min-width zero on the text container, and I always test layouts with long real content.\""
+ },
+ {
+  "id": 50,
+  "topic": "JS, TS & CSS",
+  "level": 2,
+  "question": "A modal has ~z-index: 9999~ but appears beneath a header with ~z-index: 10~. What is the most likely reason?",
+  "code": null,
+  "options": [
+   "An ancestor of the modal creates a stacking context that is itself below the header",
+   "~z-index~ values above 1000 are clamped by browsers, so the two of them are equal",
+   "The header comes later in the DOM, and the later element always wins on ~z-index~",
+   "~z-index~ is only compared between siblings that have the same ~position~ value"
+  ],
+  "explanation": "~z-index~ is compared inside a stacking context, not globally. If an ancestor has ~transform~, ~opacity~ below 1, ~filter~, ~isolation: isolate~, or a position with a ~z-index~, it forms a context, and everything inside is flattened into it. If that ancestor sits at level 1, its child with 9999 is still within level 1. Adding more nines never helps. The solutions are to render the modal at the end of ~body~ with a React portal, or to use the native ~<dialog>~ with ~showModal()~, which goes in the browser's top layer above all contexts. A transformed ancestor also breaks ~position: fixed~, which becomes relative to that ancestor. Portals keep React context and event bubbling.",
+  "say": "\"z-index is local to its stacking context. For overlays I use a portal or the native dialog's top layer, not a bigger number.\""
+ },
+ {
+  "id": 51,
+  "topic": "JS, TS & CSS",
+  "level": 3,
+  "question": "One of three requests in a ~Promise.all~ rejects after 100 ms; the others take 2 seconds. What happens to the others?",
+  "code": null,
+  "options": [
+   "They keep running to the end, but their results are discarded, and any side effects still happen",
+   "They are cancelled immediately, which is why ~Promise.all~ is preferred for grouped requests",
+   "They keep running, and ~Promise.all~ waits for them before it rejects with the first error",
+   "They keep running, and the resolved values can be read from the error's ~results~ property"
+  ],
+  "explanation": "Promises have no cancellation. ~Promise.all~ rejects as soon as one does, but the work already started carries on. If those are writes, you can show \"failed\" while two of three have been saved. To stop them, share an ~AbortController~ and abort in the ~catch~. If partial success is acceptable, as with dashboard widgets, use ~Promise.allSettled~ and look at each status. If it must be all or nothing, that is a job for a single endpoint with a database transaction, not for the browser. Later rejections from the others are handled internally by ~Promise.all~, so they do not become unhandled rejections.",
+  "say": "\"Promise.all fails fast but doesn't cancel. If the writes must be atomic, I move them behind one endpoint with a transaction.\""
+ },
+ {
+  "id": 52,
+  "topic": "Accessibility",
+  "level": 2,
+  "question": "What is still missing here, compared with a native button?",
+  "code": "<div role=\"button\" tabIndex={0} onClick={save}>Save</div>",
+  "options": [
+   "Activation by Enter and Space, which a role does not add; a real ~<button>~ gives you it for free",
+   "A visible label, because screen readers do not read the text inside elements that have a role",
+   "Keyboard focus, because ~tabIndex={0}~ only makes an element focusable from JavaScript code",
+   "Nothing, because ~role=\"button\"~ makes the browser treat the element exactly like a button"
+  ],
+  "explanation": "ARIA changes what assistive technology announces. It never adds behaviour. This element is announced as a button and can be reached with Tab, but pressing Enter or Space does nothing, which is worse than no role, because it makes a promise it does not keep. You would also have to rebuild disabled handling and form submission. The first rule of ARIA is to use the native element if one exists. Use ~<button>~ for actions and ~<a href>~ for navigation, so that open in new tab works. Remember ~type=\"button\"~ inside forms, as the default is ~submit~, another overlooked bug. (~tabIndex={-1}~ is the \"focus only from script\" one.)",
+  "say": "\"Semantic HTML first; ARIA only fills gaps. ARIA changes the announcement, not the behaviour.\""
+ },
+ {
+  "id": 53,
+  "topic": "Accessibility",
+  "level": 3,
+  "question": "Which of these passes WCAG AA contrast?",
+  "code": null,
+  "options": [
+   "24px regular text at a contrast ratio of 3.2:1",
+   "16px bold text at a contrast ratio of 4.0:1",
+   "20px regular text at a contrast ratio of 3.5:1",
+   "14px placeholder text at a contrast ratio of 4.2:1"
+  ],
+  "explanation": "AA needs 4.5:1 for normal text and 3:1 for large text. \"Large\" means at least 24px (18pt) regular or about 18.66px (14pt) bold. So 24px regular at 3.2 passes. 16px bold is not large, so it needs 4.5. 20px regular is not large either. Placeholder text counts as text and gets no exemption, which is why pale grey placeholders so often fail. Interface parts such as input borders and icons that carry meaning need 3:1 against their neighbours. Disabled controls and logos are exempt. AAA is 7:1 and 4.5:1. And never use colour alone: an error needs an icon or text as well as a red border.",
+  "say": "\"4.5 to 1 for normal text, 3 to 1 for large text and UI parts. If a Figma colour fails, I raise it early and offer the closest shade that passes.\""
+ },
+ {
+  "id": 54,
+  "topic": "Accessibility",
+  "level": 2,
+  "question": "You build a custom modal. Which list describes the correct focus behaviour?",
+  "code": null,
+  "options": [
+   "Move focus in on open, keep Tab inside, close on Escape, and return focus to the trigger",
+   "Leave focus on the trigger, and announce the modal's content using an ~aria-live~ region",
+   "Move focus to the page's ~<h1>~, set ~tabIndex~ on the overlay, and close on any key press",
+   "Move focus in on open, let Tab continue to the page behind, and close on blur of the modal"
+  ],
+  "explanation": "A sighted mouse user sees the overlay; a keyboard or screen reader user only knows where focus is. If focus stays behind, they tab through hidden content. If it is not returned on close, they land at the top of the page and lose their place. The dialog also needs ~role=\"dialog\"~, ~aria-modal=\"true\"~ and a name through ~aria-labelledby~, and the background should be ~inert~. The native ~<dialog>~ with ~showModal()~ gives most of this: focus moves in, the background is inert, Escape closes it, and focus returns. shadcn/ui, which you use, gets this from Radix primitives, so the practical answer is to rely on a tested primitive.",
+  "say": "\"Focus in, contained, Escape, focus back. In practice, I use Radix through shadcn or the native dialog rather than hand-rolling it.\""
+ },
+ {
+  "id": 55,
+  "topic": "Accessibility",
+  "level": 3,
+  "question": "A form shows a red \"Invalid email\" beneath the field after submission. What makes it accessible?",
+  "code": null,
+  "options": [
+   "~aria-invalid~ and ~aria-describedby~ linking the message, with focus moved to the first invalid field",
+   "~aria-label=\"Invalid email\"~ placed on the input, so that the error is announced as the field's name",
+   "A ~title~ attribute on the input with the error, as screen readers always announce titles in forms",
+   "~role=\"alert\"~ on each field's wrapper at all times, so that any change inside it is read aloud"
+  ],
+  "explanation": "~aria-describedby~ connects the message to the field, so it is read when the field gets focus, and ~aria-invalid=\"true\"~ announces the state. Moving focus to the first bad field (or to an error summary on long forms) tells the user that the submission failed. ~aria-label~ would replace the field's real name, so the person hears \"Invalid email\" but not which field it is. A real ~<label for>~ is required too; a placeholder is not a label. Timing is UX: validate on blur or submit, not on each keystroke from the start, then clear the error as soon as it is fixed. Keep what the user typed. And the server must validate again, since client validation is only a convenience.",
+  "say": "\"Label, aria-invalid, describedby, focus the first error. Client validation is for the user; server validation is for the system.\""
+ },
+ {
+  "id": 56,
+  "topic": "Accessibility",
+  "level": 3,
+  "question": "Your CV says accessibility went to 100 in PageSpeed. The interviewer asks, \"So the site is WCAG compliant?\" What is the best answer?",
+  "code": null,
+  "options": [
+   "No; automated tools find only part of the issues, so keyboard and screen reader checks are still needed",
+   "Yes; a score of 100 means that every WCAG AA success criterion was tested by Lighthouse and passed",
+   "Yes for AA but not for AAA, as Lighthouse checks the AA rules in full and leaves out the AAA ones",
+   "No; the score is a weighted average, so a page can reach 100 and still have failed some of its audits"
+  ],
+  "explanation": "Lighthouse runs a set of automated checks: missing alt attributes, contrast, labels, valid ARIA. It cannot judge whether alt text is meaningful, whether focus order is logical, whether a modal traps the user, or whether an error message can be understood. Lighthouse itself lists manual checks beside the score. A page can score 100 and be unusable by keyboard. Say what you did beyond the tool, and if you did not test by hand, say so and explain how you would: Tab through the main flows, zoom to 200% and reflow at 320px, use NVDA or VoiceOver on one core flow, and run axe in CI. Honesty here earns more than claiming compliance.",
+  "say": "\"100 is the floor, not the finish line. The tool catches what's machine-checkable; then I go through the main flow with only a keyboard and a screen reader.\""
+ },
+ {
+  "id": 57,
+  "topic": "Accessibility",
+  "level": 3,
+  "question": "Your drag-and-drop calendar also supports moving events with arrow keys. Does this satisfy WCAG 2.2 AA on dragging?",
+  "code": null,
+  "options": [
+   "No; it also needs a single-pointer way without dragging, such as a click on \"Move\" and picking a slot",
+   "Yes; keyboard support is the accepted alternative for any function that uses a dragging movement",
+   "Yes, provided that a live region announces the event's new position each time an arrow is pressed",
+   "No; drag-and-drop is not allowed at level AA, so the entire feature would have to be replaced"
+  ],
+  "explanation": "Success criterion 2.5.7 (Dragging Movements, AA, new in WCAG 2.2) is about pointer users who cannot drag, such as someone with a tremor, or using a head pointer or a touch screen. They may not have a keyboard at all, so keyboard support (2.1.1) is a separate requirement and does not cover this one. An \"Edit time\" dialog reached by clicking the event is enough. Announcing changes through a live region is good practice but does not solve the pointer problem. Another new AA criterion is 2.5.8, which asks for targets of at least 24 by 24 CSS pixels, with some exceptions. On a phone a simple time picker is usually better UX for everyone anyway.",
+  "say": "\"Drag is an enhancement. Every drag also needs a click path and a keyboard path, which usually means a plain edit form for the same action.\""
+ },
+ {
+  "id": 58,
+  "topic": "Web performance",
+  "level": 2,
+  "question": "A team adds ~loading=\"lazy\"~ to every image, and LCP gets worse. Why?",
+  "code": null,
+  "options": [
+   "The hero image is the LCP element, and lazy loading delays its request until layout is known",
+   "Lazy loading makes the browser download each image twice, once small and once at full size",
+   "Lazy images are decoded on the main thread, so JavaScript has to finish before they appear",
+   "Lazy loading turns off responsive ~srcset~, so that phones download the desktop-size image"
+  ],
+  "explanation": "The browser's preload scanner normally finds images in the HTML and requests them early. With ~loading=\"lazy\"~ it has to wait for layout to know whether the image is near the viewport. For content below the fold this saves bandwidth; for the hero it is a self-inflicted delay. The hero should load eagerly with ~fetchpriority=\"high\"~, the right size, a modern format, and an ~<img>~ in the HTML rather than a CSS background or something inserted by client JavaScript. In Next.js the image component is lazy by default, so you must mark the hero (~priority~, or ~preload~ since version 16). To diagnose LCP, split it: server response, resource load delay, load duration, and render delay.",
+  "say": "\"Lazy below the fold, eager and high priority for the LCP element. I break LCP into its four phases first, so I fix the one that's actually slow.\""
+ },
+ {
+  "id": 59,
+  "topic": "Web performance",
+  "level": 3,
+  "question": "Lighthouse mobile gives 96, yet Search Console says the page fails Core Web Vitals. How is this possible?",
+  "code": null,
+  "options": [
+   "Lighthouse is one lab load with no real interaction; field data covers real devices, over time, and INP",
+   "Search Console uses the desktop score only, while Lighthouse was run using a mobile configuration",
+   "Lighthouse caches its previous result, so that a new score appears only after about 28 days have passed",
+   "Core Web Vitals measure SEO signals such as metadata, which Lighthouse puts in a different category"
+  ],
+  "explanation": "Lighthouse loads the page once on a simulated device and does not click. INP (Interaction to Next Paint), which replaced FID in 2024, needs real interactions, so the lab uses Total Blocking Time as a stand-in. Field data (CrUX) takes the 75th percentile of real Chrome users over 28 days, including slow phones, logged-in pages, consent banners, and layout shifts long after load. Good thresholds are LCP 2.5 s, INP 200 ms and CLS 0.1. So your \"61 to 96\" is a lab claim. Say this before they do, then add which field numbers you looked at, or that you would add ~web-vitals~ reporting to see them.",
+  "say": "\"Lab data is for debugging, field data is for truth. 61 to 96 was the lab score; I'd confirm it with real-user INP and LCP at the 75th percentile.\""
+ },
+ {
+  "id": 60,
+  "topic": "Web performance",
+  "level": 2,
+  "question": "Which change does NOT reduce Cumulative Layout Shift?",
+  "code": null,
+  "options": [
+   "Moving a slow hero image to a faster CDN, but still without any dimensions",
+   "Setting ~width~ and ~height~ on images, so the browser can reserve the space",
+   "Giving an ad slot a fixed ~min-height~ before the advertisement has arrived",
+   "Animating a panel with ~transform~ rather than changing its ~top~ or ~height~"
+  ],
+  "explanation": "CLS measures visible content moving unexpectedly. A faster image without dimensions still shifts the text when it arrives; it just shifts earlier. Reserving space is what fixes it: ~width~ and ~height~ attributes (the browser derives the aspect ratio even in responsive layouts), ~aspect-ratio~, or skeletons of the same size as the real content. ~transform~ does not affect layout, so it causes no shift, and it can run on the compositor. Shifts within 500 ms of a click are excluded as expected. Web fonts are another cause: ~next/font~ adjusts the fallback font's metrics so that the swap does not move lines. A skeleton of the wrong height creates the very shift it was meant to prevent.",
+  "say": "\"CLS is about reserving space, not about speed. Dimensions on media, realistic skeletons, transforms for motion.\""
+ },
+ {
+  "id": 61,
+  "topic": "Web performance",
+  "level": 2,
+  "question": "A table with 10,000 rows is slow to appear and slow to scroll. Rows are already wrapped in ~memo~. What helps most?",
+  "code": null,
+  "options": [
+   "Virtualise it, so that only the visible rows and a small buffer exist in the DOM",
+   "Add ~useCallback~ to each handler, so that the memoised rows are never invalidated",
+   "Move the table into a Web Worker, so rendering no longer blocks the main thread",
+   "Replace the index keys by ids, so that React can compare 10,000 rows more quickly"
+  ],
+  "explanation": "~memo~ helps with re-renders, but the first render must still create 10,000 rows, and the browser has to lay out and paint a huge DOM. Virtualisation (TanStack Virtual, react-window) keeps perhaps 30 rows mounted, so cost no longer depends on the total. Workers have no DOM access, so React cannot render there. Mention the trade-offs: Ctrl+F does not find rows that are not mounted, screen readers need ~aria-rowcount~, and variable heights are harder. Then question the requirement: does anyone read 10,000 rows? Server-side pagination, search and filters are often the better product answer, and also reduce the payload and the query.",
+  "say": "\"Memo cuts re-renders; virtualisation cuts the DOM; pagination cuts the data. I measure first with the Profiler, then pick the layer that's slow.\""
+ },
+ {
+  "id": 62,
+  "topic": "Web performance",
+  "level": 2,
+  "question": "A 300 KB chart library is only used in a report modal, but every visitor to the page downloads it. What is the best change?",
+  "code": null,
+  "options": [
+   "Load it with a dynamic ~import()~ when the modal opens, and preload it on hover or focus",
+   "Mark the ~<script>~ as ~defer~, so the library is no longer part of the initial download",
+   "Wrap the chart in ~memo~ and ~Suspense~, so the library is evaluated only when it is visible",
+   "Rely on tree shaking, which removes any library that is not used in the page's first render"
+  ],
+  "explanation": "A static import is part of the page's bundle whether or not the code runs. ~React.lazy~ or ~next/dynamic~ creates a separate chunk that is fetched when first rendered. Starting the import on hover or focus hides the delay from the user. ~defer~ changes when a script runs, not whether it is downloaded. ~Suspense~ by itself does not split anything; it needs a lazy import. Tree shaking removes exports that are never referenced; it knows nothing about the first render. JavaScript also costs more than its size suggests, since a phone must parse and execute it, which harms INP. Use a bundle analyser to find such things rather than guessing.",
+  "say": "\"I open the bundle analyser, find what's heavy and not needed for the first view, split it with a dynamic import and preload on intent.\""
+ },
+ {
+  "id": 63,
+  "topic": "Web performance",
+  "level": 3,
+  "question": "After each deploy, some users with an open tab get \"Loading chunk failed\" when they navigate. What is the best explanation?",
+  "code": null,
+  "options": [
+   "Their old page asks for hashed files that the new deploy has removed; keep old assets for a while",
+   "The CDN is caching the JavaScript chunks for too long; set ~no-store~ on every one of the assets",
+   "The browser's service worker is out of date; add a version query string to the main HTML page",
+   "The new chunks have been blocked by CORS, as their hash no longer matches the page's origin"
+  ],
+  "explanation": "Good asset caching uses content-hashed names with ~Cache-Control: public, max-age=31536000, immutable~, while HTML is revalidated on each request. A tab opened before the deploy still runs the old code, which refers to ~chunk.abc123.js~. If the deploy replaced the folder or the container, that file is a 404. Fixes: upload assets to storage that keeps earlier versions, use a platform feature such as skew protection, and catch the failure to reload the page once. ~no-store~ makes performance worse and does not bring the missing file back. The same version skew applies to APIs: old front ends will call new back ends, so API changes must stay backward compatible for some time.",
+  "say": "\"Hashed assets are immutable, HTML is revalidated, and old assets outlive the deploy. There are always old clients, so I keep the API compatible too.\""
+ },
+ {
+  "id": 64,
+  "topic": "Backend",
+  "level": 2,
+  "question": "An endpoint returns 50 orders with their customer names, and logs show 51 queries. Which response shows the best judgment?",
+  "code": null,
+  "options": [
+   "Load the customers in one join or ~IN~ query, and assert query counts in a test so it does not come back",
+   "Add an index to ~customers.id~, because the 50 lookups are slow only when the index is missing",
+   "Run the 50 customer queries using ~Promise.all~, so the total time equals that of one query",
+   "Cache each customer in Redis, so the 50 lookups go to memory rather than to the database"
+  ],
+  "explanation": "This is N+1: one query for the list and one for each row. Primary keys are already indexed, so each query is fast; the cost is 50 round trips. ~Promise.all~ reduces the waiting but takes up to 50 pool connections for one request, which harms everyone else. Redis turns it into 50 network calls to another machine unless you use ~MGET~, and adds invalidation. In Prisma use ~include~ or a narrow ~select~, and in GraphQL use DataLoader to batch. It hides well in development, where there are three rows and no latency. Also avoid the opposite mistake: joining several one-to-many relations multiplies the rows.",
+  "say": "\"N+1 is about round trips, not slow queries. I batch it, select only the columns the UI needs, and look at query counts, not only duration.\""
+ },
+ {
+  "id": 65,
+  "topic": "Backend",
+  "level": 3,
+  "question": "Which index best serves this query, on a table with millions of rows?",
+  "code": "SELECT * FROM viewings\nWHERE agency_id = $1 AND starts_at >= $2\nORDER BY starts_at\nLIMIT 50;",
+  "options": [
+   "~(agency_id, starts_at)~, with the equality column first and then the range and sort column",
+   "~(starts_at, agency_id)~, with the range column first as it removes more rows from the scan",
+   "Two separate indexes, because PostgreSQL combines them and then returns the rows in order",
+   "~(agency_id)~ only, because a second column cannot be used once there is a range condition"
+  ],
+  "explanation": "A B-tree is sorted by the first column, then the second. With ~(agency_id, starts_at)~, PostgreSQL jumps to one agency at the start time, reads 50 entries already in order, and stops, with no sort step. With ~starts_at~ first it must walk through all agencies' viewings from that date and discard most. PostgreSQL can combine two indexes through a bitmap scan, but this loses the ordering, so it has to sort. The rule is equality first, then range or sort. The same index also serves queries on ~agency_id~ alone (leftmost prefix), so a separate one is redundant. Each index slows down writes. Check with ~EXPLAIN (ANALYZE, BUFFERS)~ and with production-like data.",
+  "say": "\"Equality columns first, then the range or sort column. Then I prove it with EXPLAIN ANALYZE on realistic data, instead of assuming.\""
+ },
+ {
+  "id": 66,
+  "topic": "Backend",
+  "level": 3,
+  "question": "When one user generates a large PDF, ALL other requests to the Node server become slow. The handler is ~async~. Why?",
+  "code": null,
+  "options": [
+   "The PDF code is CPU-bound JavaScript on the main thread, and ~async~ does not move it anywhere else",
+   "Node handles one request at a time, so that every request always waits for the previous to finish",
+   "The libuv thread pool has only four threads, and an ~async~ handler takes one until it returns",
+   "The garbage collector stops all requests for as long as any response is being kept in memory"
+  ],
+  "explanation": "Node is concurrent for I/O, since waiting is handed to the operating system, but JavaScript runs on one thread. A 3-second synchronous calculation blocks everything: health checks, other users, even timers. ~async~ only changes how you wait for things; it does not create a thread. Move the work to a worker thread, or, better, to a queue (BullMQ) with a separate worker process, return 202 with a job id, and tell the client by polling or SSE. Other hidden blockers are ~JSON.parse~ on huge bodies, ~bcrypt.hashSync~, and catastrophic regular expressions. To detect it, measure event loop delay. Bun has the same single-threaded model.",
+  "say": "\"async is not parallel. CPU work goes to a worker or a queue; the API returns a job id and the UI shows progress. I monitor event-loop lag.\""
+ },
+ {
+  "id": 67,
+  "topic": "Backend",
+  "level": 3,
+  "question": "Traffic grows and the API scales from 4 to 12 instances. Now requests fail with \"too many clients already\". What happened?",
+  "code": null,
+  "options": [
+   "Each instance has its own pool, so the total exceeds PostgreSQL's limit; add a pooler or shrink the pools",
+   "The queries became slower with more traffic, so the answer is to add more instances until it is stable",
+   "The load balancer kept its old connections open, so it has to be restarted after each scaling event",
+   "Each HTTP request opens a new connection, which is the normal behaviour of Prisma and similar tools"
+  ],
+  "explanation": "With a pool of 10, 4 instances use 40 connections and 12 use 120, above PostgreSQL's default ~max_connections~ of 100. Scaling the stateless tier moved the bottleneck to the stateful one, and adding more instances makes it worse. Each PostgreSQL connection is a process, so raising the limit greatly is not free. Use PgBouncer (or RDS Proxy, or a hosted pooler) in transaction mode and keep application pools small. Serverless makes this problem worse, as each function instance has its own pool. In transaction mode, session features such as ~SET~ without ~LOCAL~, session advisory locks and ~LISTEN~ do not work reliably.",
+  "say": "\"Total connections equals instances times pool size. A smaller pool with a pooler in front usually gives better throughput than more connections.\""
+ },
+ {
+  "id": 68,
+  "topic": "Backend",
+  "level": 3,
+  "question": "A popular cached page expires every 60 seconds, and at that moment the database CPU hits 100%. What is this, and what is the best remedy?",
+  "code": null,
+  "options": [
+   "A cache stampede; let one request rebuild while the others get the stale value, and add jitter to TTLs",
+   "A cold cache; warm up all of the keys when the server starts, so that nothing is ever missing from it",
+   "Cache penetration; store ~null~ for unknown keys, so that repeated misses do not reach the database",
+   "Memory eviction; give Redis more memory, so that popular keys are no longer removed under pressure"
+  ],
+  "explanation": "When the key expires, hundreds of concurrent requests all miss and all run the same expensive query. Remedies: a short lock so that one request recomputes (\"single flight\"), serving the old value during the refresh (stale-while-revalidate), and random jitter so that many keys do not expire together. Penetration is different: requests for things that do not exist. Stale-while-revalidate is the same idea as TanStack Query on the client, Next.js ~revalidateTag(tag, 'max')~ on the server, and the ~Cache-Control~ directive at the CDN, and connecting these layers in an answer is impressive. Decide too what happens if Redis is down: usually fall back to the database, with a limit.",
+  "say": "\"That's a stampede. Single-flight plus stale-while-revalidate plus jitter. It's the same pattern at the browser, the CDN and Redis.\""
+ },
+ {
+  "id": 69,
+  "topic": "Backend",
+  "level": 3,
+  "question": "Where should a web app keep its session token, and what risk remains?",
+  "code": null,
+  "options": [
+   "In an ~HttpOnly~, ~Secure~, ~SameSite~ cookie; XSS cannot read it, but CSRF still needs thought",
+   "In ~localStorage~; it is not sent automatically, so that CSRF and XSS are both eliminated",
+   "In React state only; it is safe from every attack, and it also survives a page refresh",
+   "In a normal cookie that JavaScript can read; React needs the token to know who is logged in"
+  ],
+  "explanation": "Any script that runs on your page can read ~localStorage~, including a compromised npm package, so XSS means a stolen token that works from anywhere. ~HttpOnly~ hides the cookie from JavaScript. XSS is still serious, as the attacker's script can send requests from the victim's browser, but it cannot carry the token away. Cookies are sent automatically, which creates CSRF: ~SameSite=Lax~ blocks most cross-site POSTs; also check the Origin header, and never change data on GET. The front end learns who is logged in from a ~/me~ endpoint, not by decoding a token. A JWT cannot easily be revoked before it expires, so use a short life with refresh rotation, or server sessions in Redis.",
+  "say": "\"HttpOnly cookie, SameSite Lax, origin check. localStorage swaps a CSRF problem that's easy to solve for an XSS problem that isn't.\""
+ },
+ {
+  "id": 70,
+  "topic": "Backend",
+  "level": 2,
+  "question": "A request works in Postman but the browser reports a CORS error. Which statement is correct?",
+  "code": null,
+  "options": [
+   "The browser enforces CORS and Postman does not; the API must allow the origin, and CORS is not access control",
+   "The server rejected the browser's request because CORS works as a firewall in front of the API server",
+   "Adding ~mode: 'no-cors'~ to ~fetch~ fixes this, because it lets the page read the response as normal",
+   "The front end has to send ~Access-Control-Allow-Origin~ in its request to be given permission"
+  ],
+  "explanation": "The same-origin policy is a browser rule that protects users: a page on one site may not read responses from another, unless the server agrees through response headers. For simple requests the server often did process the request, and the browser only hid the answer. Requests with JSON bodies or custom headers first trigger an ~OPTIONS~ preflight, and a frequent bug is an authentication middleware answering it with 401. With cookies you need ~credentials: 'include'~, ~Allow-Credentials: true~ and an exact origin, not ~*~. ~no-cors~ gives an opaque response that you cannot read. Since curl ignores CORS completely, it never replaces authentication. A same-origin proxy, such as a Next.js rewrite, avoids the whole matter.",
+  "say": "\"CORS relaxes a browser restriction; it doesn't protect the API. I first check whether the preflight fails, and whether auth middleware is catching OPTIONS.\""
+ },
+ {
+  "id": 71,
+  "topic": "Backend",
+  "level": 3,
+  "question": "A payment provider's webhook sometimes creates two bookings for one payment. What is the most complete handling?",
+  "code": null,
+  "options": [
+   "Verify the signature on the raw body, store the event id under a unique constraint, reply fast, process async",
+   "Check whether a booking exists before you create one, and reply 200 only when all processing is finished",
+   "Reply with a 500 for duplicates, so that the provider learns to stop sending the same event more than once",
+   "Accept requests only from the provider's IP range, because duplicates usually come from other senders"
+  ],
+  "explanation": "Webhooks are delivered at least once: if your reply is slow or lost, the provider sends it again. \"Check, then create\" has a race: two deliveries in parallel both see nothing. A unique constraint on the event id makes the database decide. Reply 2xx quickly, after storing the event, and do the work in a queue, since slow processing is itself a reason for retries. The signature must be computed over the raw bytes, and a JSON body parser that has already changed the body is a classic failure. Events may also come out of order, so do not assume \"created\" arrives before \"paid\"; fetch the current state from the provider if needed. You can link this to your clinic booking webhooks.",
+  "say": "\"At-least-once delivery means the consumer must be idempotent. Verify, persist with a unique event id, acknowledge, then process from a queue.\""
+ },
+ {
+  "id": 72,
+  "topic": "Backend",
+  "level": 3,
+  "question": "Inside one database transaction, the code inserts an order, calls the payment API (about 3 s), then updates the order. What is the main problem?",
+  "code": null,
+  "options": [
+   "Locks and a pooled connection are held for 3 s, and a rollback cannot undo the external payment",
+   "The payment API cannot see the order, as it does not use the same transaction isolation level",
+   "PostgreSQL closes any transaction that stays open for longer than one second, so it often fails",
+   "The insert and the update have to be in the same statement for the transaction to be atomic"
+  ],
+  "explanation": "Two issues. Performance: with a pool of 10, ten slow payments leave the entire API without connections, and long transactions also hold back vacuum. Correctness: if the payment succeeds and the update fails, the rollback removes your only record of a real charge. A database transaction covers only the database. The better flow: commit the order as ~pending~, call the provider with an idempotency key and a timeout, then update in a second short transaction, with a webhook or a reconciliation job to settle anything unknown. If you need to publish an event reliably, use the outbox pattern: write the event in the same transaction and have a worker send it.",
+  "say": "\"Never do network I/O inside a transaction. I model it as a state machine: pending, call with an idempotency key, then confirmed or failed, plus reconciliation.\""
+ },
+ {
+  "id": 73,
+  "topic": "Delivery & codebase",
+  "level": 3,
+  "question": "You need to rename the column ~name~ to ~full_name~ with no downtime during a rolling deploy. What is the correct sequence?",
+  "code": null,
+  "options": [
+   "Add the new column, write to both, backfill, switch reads, stop the old writes, then drop the old one later",
+   "Rename the column in a migration that runs just before the new version of the code starts to roll out",
+   "Deploy the new code first, then rename the column as soon as every instance has become healthy",
+   "Rename the column inside a transaction, so that old and new code both see a consistent table"
+  ],
+  "explanation": "During a rolling deploy, old and new code run at the same time. An instant rename breaks whichever version expects the other name, and also makes a rollback impossible. This is \"expand and contract\": each step works with the version before and after it, so any step can be rolled back. Backfill in batches, to avoid a long lock and a huge transaction. Drop the column only when you are sure that nothing reads it, including reports and jobs. In PostgreSQL also set a ~lock_timeout~, and use ~CREATE INDEX CONCURRENTLY~. Honest extra point: ask whether the rename is worth it at all, since mapping the name in the ORM (Prisma's ~@map~) costs nothing.",
+  "say": "\"Expand, migrate, contract. Every step must be compatible with the previous release, because during a deploy both versions are live.\""
+ },
+ {
+  "id": 74,
+  "topic": "Delivery & codebase",
+  "level": 2,
+  "question": "QA reports: \"The total on the invoice page is wrong.\" What do you check first to decide whether it is front end or back end?",
+  "code": null,
+  "options": [
+   "The API response in the Network tab: wrong there means back end or data; right there means front end",
+   "The most recent commits to the invoice component, as the bug is visible in the front end",
+   "The production database, as wrong totals nearly always come from incorrect stored amounts",
+   "The browser version that QA used, as number formatting differs from browser to browser"
+  ],
+  "explanation": "The network response is the border between the two halves, so one look removes half of the possibilities. If the response is wrong, go on: is the query wrong, the stored data, a cache or the configuration? If it is right, look at state, derived values, formatting or a stale query cache. Before that, make it reproducible: exact invoice, user, role, environment and expected value. Then compare environments: right locally but wrong in staging suggests data or configuration. Afterwards, write a failing test at the level where the bug lives, fix it, and check for the same pattern elsewhere. For money, suspect floating point (~0.1 + 0.2~), rounding order and currency units; store integers in minor units.",
+  "say": "\"I split the problem at the network boundary first. Then I work inwards on one side, and finish with a test at the layer where the bug was.\""
+ },
+ {
+  "id": 75,
+  "topic": "Delivery & codebase",
+  "level": 2,
+  "question": "It is your first week. You find a messy 900-line React component with no tests that works in production. A small feature is needed in it. What is the best approach?",
+  "code": null,
+  "options": [
+   "Add tests for the current behaviour around the change, make it, refactor only what it touches, and flag the rest",
+   "Rewrite the component properly first, because building on top of poor code will only make the debt grow",
+   "Add the feature with the smallest possible change, and leave the mess unmentioned to avoid any friction",
+   "Extract every section into its own file in the same pull request, so the feature is easier to review"
+  ],
+  "explanation": "The job description says exactly this: \"Improve what already exists rather than rewriting working code unnecessarily.\" Ugly code that works holds knowledge of edge cases that nobody has written down. Characterisation tests capture what it does now, so that you can change it safely. Keep refactoring in a separate pull request from behaviour changes, or no reviewer can see what really changed. Then flag the rest with a clear recommendation: what is risky, what it costs, and what you suggest. Staying silent fails the \"flag it\" part. A rewrite is justified when the cost of change is measurably high, and even then in slices behind a feature flag.",
+  "say": "\"Understand, pin the behaviour with tests, change, tidy what I touched, and raise the rest as a recommendation with cost and risk.\""
+ },
+ {
+  "id": 76,
+  "topic": "Your CV",
+  "level": 3,
+  "question": "You used PostgreSQL row-level security with a pooled connection. Which setup can leak one agency's data to another?",
+  "code": null,
+  "options": [
+   "Running ~SET app.tenant_id = ...~ on a pooled connection, as the value stays for the next request",
+   "Running ~set_config('app.tenant_id', id, true)~ within a transaction that wraps the queries",
+   "Creating policies which return no rows whenever ~app.tenant_id~ has not been set at all",
+   "Connecting as a role that does not own the tables and does not have the ~BYPASSRLS~ attribute"
+  ],
+  "explanation": "Plain ~SET~ lasts for the session, and with a pool the session outlives your request. The next request may get the same connection with the previous tenant still set. ~SET LOCAL~, or ~set_config(..., true)~, lasts until the end of the transaction, so it cleans itself up. The other three are the correct parts of a safe design. Two more traps to mention: table owners bypass RLS unless you use ~FORCE ROW LEVEL SECURITY~, and superusers always bypass it, so a test run as the owner passes and proves nothing. For performance, index ~tenant_id~, as the policy is added to every query. Finally, describe your adversarial test: log in as agency A, ask for agency B's id, and expect nothing.",
+  "say": "\"RLS is the safety net under the application check. The tenant is set per transaction, the app connects as a non-owner role, and tests actively try to cross tenants.\""
+ },
+ {
+  "id": 77,
+  "topic": "Your CV",
+  "level": 3,
+  "question": "\"20 simultaneous bookings resolve as 1 booking and 19 clean conflicts.\" Which mechanism actually GUARANTEES no double booking?",
+  "code": null,
+  "options": [
+   "A database constraint, such as an exclusion constraint on the agent and time range, mapped to a 409",
+   "A ~SELECT~ that checks that the slot is free, right before the ~INSERT~, in the same transaction",
+   "A disabled button plus a live calendar, so that nobody is able to select a slot that is taken",
+   "A retry with backoff on each failed booking, so that the requests are processed one after another"
+  ],
+  "explanation": "\"Check, then insert\" at the default Read Committed level is a race: two transactions both see a free slot. An exclusion constraint (~EXCLUDE USING gist (agent_id WITH =, slot WITH &&)~, which needs ~btree_gist~) lets the database refuse overlaps, whatever the application does. A unique constraint is enough only for fixed slots, not for overlapping ranges. The losers get error ~23P01~, which you turn into a 409 with a helpful message. About deadlocks (~40P01~): they come from transactions that take locks in different orders. The fixes are a consistent order, or locking one parent row or an advisory lock first, plus a short retry. Prepare YOUR true story here: what caused the deadlock, how you found it, and what you changed.",
+  "say": "\"The UI reduces conflicts; the database prevents them. The loser gets a 409 with 'this slot was just taken' and fresh alternatives, not a generic error.\""
+ },
+ {
+  "id": 78,
+  "topic": "Your CV",
+  "level": 3,
+  "question": "Your calendar uses Server-Sent Events. A laptop sleeps for ten minutes and wakes up. How do you make sure that the calendar is right?",
+  "code": null,
+  "options": [
+   "Resume with ~Last-Event-ID~ if events are stored; otherwise refetch the full state on reconnect",
+   "Nothing is needed, as ~EventSource~ reconnects itself and delivers whatever was missed",
+   "Replace SSE with WebSockets, which buffer messages for clients that are disconnected",
+   "Send a heartbeat every few seconds, so the connection stays open while the laptop is asleep"
+  ],
+  "explanation": "~EventSource~ reconnects automatically and sends the last id it received, but the server has to store events and replay them; nothing does this for you. The simpler pattern is to treat events as hints: \"something changed, invalidate this query\", and to refetch on reconnect. Then a lost event costs only a little delay. WebSockets have no replay either. Why SSE? Updates flow one way, it is plain HTTP, and writes go through normal POST requests. Know the limits: over HTTP/1.1 a browser allows about six connections per host across tabs (HTTP/2 solves it), proxies may buffer (turn it off in Nginx), ~EventSource~ cannot send custom headers, and with several servers you need Redis pub/sub or ~LISTEN/NOTIFY~.",
+  "say": "\"SSE because the traffic is one-way. I treat events as invalidation signals and refetch on reconnect, so a missed message can't leave the calendar wrong.\""
+ },
+ {
+  "id": 79,
+  "topic": "Your CV",
+  "level": 3,
+  "question": "A weekly viewing takes place every Tuesday at 10:00 in London. How should the recurrence be stored to survive daylight saving?",
+  "code": null,
+  "options": [
+   "As local time plus the zone name ~Europe/London~, computing the UTC instant for each occurrence",
+   "As a UTC timestamp for the first one, adding exactly 7 × 24 hours for each later occurrence",
+   "As local time plus the current offset ~+00:00~, which identifies the time zone without any doubt",
+   "As a UTC timestamp, converting it to London time in the browser when it is displayed"
+  ],
+  "explanation": "\"Always store UTC\" is right for things that have happened, and for single moments. For future events defined by a wall clock, the rule is the local time. Adding 168 hours across the March change moves the 10:00 meeting to 11:00. An offset is not a zone: ~+00:00~ says nothing about when the clocks change. Edge cases: on the spring change 01:30 does not exist in London, and in autumn 01:30 happens twice, so you need a rule for each. Use a library with zone data, such as Luxon, date-fns with time zone support, or ~Temporal~ where it is available. Ethiopia has no daylight saving, so a London 10:00 is 13:00 in Addis in winter and 12:00 in summer.",
+  "say": "\"UTC for instants, local time plus IANA zone for future wall-clock events. I test on both change dates, including the hour that doesn't exist.\""
+ },
+ {
+  "id": 80,
+  "topic": "Your CV",
+  "level": 3,
+  "question": "The interviewer asks: \"How do you know that Bun made it 40% faster, and not the rewrite?\" What is the strongest reply?",
+  "code": null,
+  "options": [
+   "State the metric, load and method, and admit which part came from the code changes, not the runtime",
+   "Quote Bun's published benchmarks, which show that it handles more requests per second than Node or PHP",
+   "Say that the client measured it, and that the number was reported to you after the migration was finished",
+   "Say that the language itself is faster, so that any rewrite from PHP to TypeScript gives such a result"
+  ],
+  "explanation": "They are testing honesty and measurement, not Bun. A strong answer names the metric (for example p95 latency or throughput), the same workload and hardware before and after, and what changed. A PHP-to-Bun move changes several things at once: a long-lived process instead of per-request start-up, reused connections, concurrent I/O for upstream AI calls, and probably better queries. For an AI service much of the time is spent waiting for the model, so concurrency and streaming matter more than raw runtime speed. If you do not remember the exact set-up, say what you do remember and how you would measure it today. Do not invent figures. Also have ready: why a rewrite was justified, and how you migrated safely (parallel run, gradual traffic, rollback).",
+  "say": "\"It was a migration, so I can't credit the runtime alone. Here is the metric, how we measured it, and what I believe contributed most.\""
+ }
+]

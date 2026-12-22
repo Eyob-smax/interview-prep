@@ -1,0 +1,133 @@
+{
+ "timeline": [
+  {
+   "title": "Hello",
+   "minutes": 2,
+   "goal": "Be warm and calm. Check that they hear you well.",
+   "color": "#e6261f"
+  },
+  {
+   "title": "Your introduction",
+   "minutes": 2,
+   "goal": "Frontend first, backend as your bonus, then why this role.",
+   "color": "#e6261f"
+  },
+  {
+   "title": "Your experience",
+   "minutes": 8,
+   "goal": "Two stories told well beat six mentioned. Lead with Rem and Propily.",
+   "color": "#0a5cff"
+  },
+  {
+   "title": "Design concepts",
+   "minutes": 11,
+   "goal": "React, state, data fetching, Next.js, some backend. About six answers, so keep each under 90 seconds.",
+   "color": "#0a5cff"
+  },
+  {
+   "title": "Hours and fit",
+   "minutes": 3,
+   "goal": "Availability, night shift, notice. Short and direct.",
+   "color": "#ffb400"
+  },
+  {
+   "title": "Your questions",
+   "minutes": 4,
+   "goal": "Ask two, then close with why you want it.",
+   "color": "#00a05a"
+  }
+ ],
+ "scripts": [
+  {
+   "id": "intro",
+   "title": "Tell me about yourself",
+   "when": "About 60 seconds",
+   "text": "I'm Eyob, a full-stack engineer. I've spent more than five years building production web platforms, mostly with TypeScript, React, Next.js and Node.\n\nRight now I own the Next.js frontend of a US talent platform. I took its mobile PageSpeed score from 61 to 96, and accessibility to 100. I also built a viewing scheduler for London estate agencies, with a live drag-and-drop calendar in React 19 on top of PostgreSQL.\n\nI started on the backend, so I can follow a feature from the screen down to the query. What caught my attention here is that you want someone who can step into existing code and own a feature all the way to production. That is the work I like most."
+  },
+  {
+   "id": "frontend",
+   "title": "Your best frontend story: 61 to 96",
+   "when": "About 75 seconds",
+   "text": "At Rem I own the frontend of a platform that connects Ethiopian talent with US clients. On mobile it scored 61 for performance.\n\nMy idea was simple: the first screen loads only what it needs, and everything else waits. Images became WebP in fixed sizes, with one high-priority hero and the rest lazy. Fonts are self-hosted, and only the two on the first mobile screen are preloaded. The landing page ships no React Query, sections wake up when you scroll near them, and YouTube is only a thumbnail until you click.\n\nPerformance went to 96, SEO from 83 to 100, and accessibility and best practices to 100. Those are lab scores, so real-user data is my next check.\n\nThe part I'm proudest of is the tests. The build fails if someone adds a second high-priority image or forgets lazy loading, so the result stays."
+  },
+  {
+   "id": "calendar",
+   "title": "Your best full-stack story: the live calendar",
+   "when": "About 80 seconds",
+   "text": "At Propily I built a viewing scheduler for London estate agencies. Agents drag viewings on a calendar, and every open window updates live.\n\nOn the frontend, the hard part was keeping the screen honest. I used Server-Sent Events, because the updates only go one way. On a phone, dragging is a poor experience, so there is a separate agenda view designed for 375 pixels.\n\nOn the backend, the hard part was two people booking the same slot. We had deadlocks. The cause was [your real cause], and I fixed it by [your real fix]. I tested it with 20 bookings at the same moment: one succeeds and 19 get a clear conflict message, in about a second.\n\nThat is how I like to work: the interface reduces mistakes, and the database guarantees there are none."
+  },
+  {
+   "id": "existing",
+   "title": "Working in code you did not write",
+   "when": "About 60 seconds",
+   "text": "At Certa I led the move of a production AI service from PHP to Bun. It was live, so I couldn't just replace it.\n\nI started by understanding what it already did, including the odd cases. Then [how you kept it running while you moved it]. It ended up 40% faster, measured by [your metric]. Some of that came from the design changes, not only from the runtime.\n\nIn a codebase that is new to me, I run it, follow one request from the button to the database, and read the tests and recent commits. Then I list what is complete, what is fragile and what I recommend. I improve what is there before I suggest rewriting it."
+  },
+  {
+   "id": "hours",
+   "title": "Can you do 7 PM to 3 AM, full time?",
+   "when": "About 30 seconds",
+   "text": "Yes. I already work remotely with US and UK teams. [Say exactly what happens to your current work: what you will finish or hand over, and by what date.]\n\nFrom [date], this would be my main commitment, and I've planned my days around those hours."
+  },
+  {
+   "id": "close",
+   "title": "Your closing line",
+   "when": "About 20 seconds",
+   "text": "Thank you, I enjoyed this. From what you've described, the first job is [the problem they mentioned]. That is close to what I did at [Rem or Propily], and I'd like to do it here. What is the next step?"
+  }
+ ],
+ "proof": [
+  {
+   "need": "Strong front-end skills",
+   "proof": "You own Rem's Next.js and TanStack frontend: 61 to 96 on mobile.",
+   "say": "The frontend is what I own today, not something I help with."
+  },
+  {
+   "need": "Responsive interfaces from designs",
+   "proof": "The Propily calendar, with its own 375px mobile agenda.",
+   "say": "I didn't shrink the calendar for phones. I designed a different view for the same data."
+  },
+  {
+   "need": "APIs, authentication and third-party services",
+   "proof": "Booking webhooks, Google Calendar, SMS and email for 5 dental clinics; 200+ endpoints on Eskista.",
+   "say": "With third parties I assume that messages arrive late, twice or not at all."
+  },
+  {
+   "need": "Failure cases, not only the happy path",
+   "proof": "20 simultaneous bookings: 1 booking, 19 clean conflicts. Adversarial tests for data isolation.",
+   "say": "I test the bad day: two users, one slot, the same second."
+  },
+  {
+   "need": "Own a feature through production",
+   "proof": "Dashen's talent platform: courses, screening and hiring, delivered in 4 months and used for 7,000+ graduates.",
+   "say": "I worked on both sides of it, and we delivered the full platform within the four-month contract."
+  },
+  {
+   "need": "CI/CD and code review",
+   "proof": "Docker and GitHub Actions at Propily; reviewed a team of 4 at Eaglepoint; mentored 9+ developers.",
+   "say": "I like small pull requests that one person can review in ten minutes."
+  },
+  {
+   "need": "Clear communication, independent work",
+   "proof": "Remote work with teams in London, Texas and New York.",
+   "say": "When something is unclear I write down my assumption and ask early, so nobody waits for a day because of time zones."
+  }
+ ],
+ "gaps": [
+  {
+   "title": "They ask about Vue",
+   "say": "React is my production framework, so I won't claim Vue. I know the main difference: Vue tracks dependencies for you, while React re-runs the component. I'd expect to be reading it comfortably within days."
+  },
+  {
+   "title": "They ask about Material UI",
+   "say": "My recent work uses shadcn/ui with Tailwind. MUI gives you finished components and a theme; shadcn gives you code that you own. The ideas carry over: tokens, variants and accessible primitives."
+  },
+  {
+   "title": "You don't know the answer",
+   "say": "I haven't run into that one in production. Let me reason it through: I'd start by checking... and here is how I would confirm it."
+  },
+  {
+   "title": "You are talking for too long",
+   "say": "That's the short version. Would you like more detail on the frontend side or the database side?"
+  }
+ ]
+}

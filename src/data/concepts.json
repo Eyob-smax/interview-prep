@@ -1,0 +1,921 @@
+[
+ {
+  "section": "About you",
+  "question": "Tell me about yourself.",
+  "answer": "I'm Eyob, a full-stack engineer with more than five years building production web platforms, mostly in TypeScript, React, Next.js and Node. Today I own the Next.js frontend of a US talent platform, where I took mobile PageSpeed from 61 to 96. I also built a live viewing calendar for London estate agencies. I started on the backend, so I can follow a feature from the screen to the query. I'm here because you want someone who can step into existing code and own features to production, and that is the work I enjoy.",
+  "options": [],
+  "steps": [
+   "Present: what you own now",
+   "Proof: one or two results",
+   "Past: backend roots, in one sentence",
+   "Future: why this role"
+  ],
+  "followUp": {
+   "question": "Which part do you enjoy most?",
+   "answer": "The point where the interface meets the data: loading, conflicts, live updates. It needs both sides, and it is where users feel quality."
+  }
+ },
+ {
+  "section": "About you",
+  "question": "What are you working on right now?",
+  "answer": "Two things. At Rem I maintain and extend a platform that connects Ethiopian talent with US clients: learning, assessments, networking and sessions. I own the frontend and its integrations. At Propily I built a scheduler for property viewings, with a live calendar and strict separation between agencies. The most interesting problem lately was [one real problem from the last month], and I solved it by [what you did].",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "What is still not good enough in it?",
+   "answer": "Name one true weakness and your plan for it. For example: \"The lab score is 96, but I want real-user data to confirm it on slower phones.\""
+  }
+ },
+ {
+  "section": "About you",
+  "question": "Why do you want to leave, and why us?",
+  "answer": "I'm not running away from anything. [Your real reason, in one sentence.] What attracts me here is one product over time, with real ownership: understanding what is complete, finishing what isn't, and taking it through QA to production. My recent work has moved toward the frontend, and this role lets me go deeper there while my backend side is still useful.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "How will you handle the current work?",
+   "answer": "Give a date and a handover plan. Say it before they have to ask twice."
+  }
+ },
+ {
+  "section": "About you",
+  "question": "You look like a backend engineer. Why should we trust you with the frontend?",
+  "answer": "That is fair, my roots are backend. But the frontend is what I own today: a live Next.js product, 61 to 96 on mobile, accessibility and SEO at 100, and a drag-and-drop calendar with a separate mobile view. My backend side helps here. Most hard frontend problems are data problems: stale data, race conditions, partial failure. Where I'm still growing is [one honest area], and I'm working on it by [what you do].",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "What is the hardest part of frontend for you?",
+   "answer": "Pick something true and specific, such as motion and visual polish, and say how you compensate: working closely with the designer and checking against the design at every size."
+  }
+ },
+ {
+  "section": "About you",
+  "question": "Tell me about a mistake you made.",
+  "answer": "[A real one, not a disguised strength.] Keep this shape: what I did, what it caused, how I found out, how I fixed it, and what I changed so that it can't happen again. The last part is what they remember, for example a test, a constraint, a checklist or an alert.",
+  "options": [],
+  "steps": [
+   "The mistake, said plainly",
+   "The effect on users or the team",
+   "The fix",
+   "The change to the process"
+  ],
+  "followUp": {
+   "question": "Who did you tell, and when?",
+   "answer": "The good answer is \"early, before it was fully solved, with what I knew and what I was checking next\"."
+  }
+ },
+ {
+  "section": "Your CV",
+  "question": "Walk me through how you took PageSpeed from 61 to 96.",
+  "answer": "In one line: I made the first screen load only what it needs, and pushed everything else until later. Images first: WebP in fixed sizes, so a phone never downloads a desktop photo, and only the hero has high priority. Then fonts: self-hosted, with only the two on the first mobile screen preloaded. Then JavaScript: the landing page ships no React Query, sections become interactive when you scroll near them, and the YouTube player loads only on click. The page itself is pre-rendered. And I locked it in with tests, so the build fails if someone adds a second high-priority image or forgets the dimensions.",
+  "options": [],
+  "steps": [
+   "Images: WebP, right size, one priority image, the rest lazy",
+   "Fonts: self-hosted, two preloaded, text visible at once",
+   "JavaScript: less, and later",
+   "Static page, served ready-made",
+   "Tests that stop it from getting worse"
+  ],
+  "followUp": {
+   "question": "Which change gave the most?",
+   "answer": "Say it only if you measured it. Otherwise: \"I shipped them as a group, so I can't give each one a number. The hero image and the JavaScript are what I'd check first, because they decide when the main content appears and when the page responds.\" Then add that 96 is a lab score, and real-user data is the next check."
+  }
+ },
+ {
+  "section": "Your CV",
+  "question": "Tell me about a tricky bug you found.",
+  "answer": "Our SEO score was low, and Lighthouse said that robots.txt was invalid, but the file looked fine. The cause was our own login guard. It protected every path that wasn't on a public list, so a crawler asking for robots.txt was redirected to the login page, and read that HTML as crawl rules. I made robots.txt and the sitemap public, and added tests that keep the two consistent. SEO went from 83 to 100, together with proper titles and descriptions. The lesson: open the real response, not the file you think is being served.",
+  "options": [],
+  "steps": [
+   "Symptom: invalid robots.txt",
+   "Check the real response, not the source file",
+   "Cause: the login guard redirected it",
+   "Fix: make the files public",
+   "Test so it stays fixed"
+  ],
+  "followUp": {
+   "question": "You block some pages in robots.txt and use noindex on others. Why not both?",
+   "answer": "They do different jobs. robots.txt says \"don't visit\", noindex says \"don't list\". If I block a page, the crawler never sees its noindex. So password reset pages use noindex and must stay reachable, while admin and API paths are blocked."
+  }
+ },
+ {
+  "section": "Your CV",
+  "question": "You used a fixed security header and not a per-request one. Why?",
+  "answer": "It was a trade-off between speed and strictness. The strictest Content Security Policy uses a new random value for each request, so only my own scripts can run. But then every page must be rendered per request, and I'd lose the pre-rendered landing page. The landing page is public and shows no user data, so I chose a fixed policy there. It still limits where scripts may load from, and blocks other sites from framing ours. The cost is that it is weaker against injected inline scripts.",
+  "options": [
+   [
+    "Fixed policy",
+    "Keeps pages static and fast. Weaker against inline scripts."
+   ],
+   [
+    "New value per request",
+    "Strictest. Every page becomes dynamic."
+   ],
+   [
+    "Hashes of known scripts",
+    "Static and strict, but must be updated with every build."
+   ]
+  ],
+  "steps": [],
+  "followUp": {
+   "question": "Would you choose the same for the signed-in area?",
+   "answer": "I'd consider the strict one there. Those pages are personal and rendered per request anyway, so the speed argument is gone and the risk is higher."
+  }
+ },
+ {
+  "section": "Your CV",
+  "question": "Your calendar updates live. Why Server-Sent Events and not WebSockets?",
+  "answer": "Because the traffic goes one way. The server tells browsers that something changed; the user's own changes go through normal requests, where I already have validation, permissions and error codes. SSE runs over plain HTTP and the browser reconnects by itself. WebSockets would give me two-way messages I didn't need, and I would have to handle reconnection and connection state myself.",
+  "options": [
+   [
+    "Polling",
+    "Simplest. Good when a delay of 30 seconds is fine and there are few users."
+   ],
+   [
+    "Server-Sent Events",
+    "Server to browser only: calendars, notifications, job progress, streamed AI text."
+   ],
+   [
+    "WebSockets",
+    "Both sides talk often: chat, multiplayer, shared editing."
+   ]
+  ],
+  "steps": [],
+  "followUp": {
+   "question": "What if an event is lost?",
+   "answer": "I treat an event as \"something changed\", not as the data itself. On reconnect the client fetches the current state, so a lost event costs a short delay, not a wrong calendar."
+  }
+ },
+ {
+  "section": "Your CV",
+  "question": "Two people book the same slot in the same second. What happens in your system?",
+  "answer": "One succeeds and the other gets a clear message that the slot was just taken, with other times to choose. The interface can't guarantee that, because both people saw a free slot. Checking first in code isn't enough either, because both checks can pass. The guarantee has to be in the database, as a rule that overlapping bookings can't exist. We had deadlocks on the way there; the cause was [real cause] and the fix was [real fix]. I test it with 20 simultaneous bookings: 1 booking and 19 clean conflicts.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "Would you show the booking optimistically?",
+   "answer": "Not as confirmed. Optimistic updates suit actions that nearly always succeed. Here I'd show a short \"booking...\" state, because telling someone they have a slot and then taking it away is worse."
+  }
+ },
+ {
+  "section": "Your CV",
+  "question": "How do you keep one agency from seeing another agency's data?",
+  "answer": "In layers. The API checks who you are and which agency you belong to. Then PostgreSQL row-level security filters every row, so even if I forget a condition in a query, the database returns nothing. And I have tests that act like an attacker: signed in as agency A, asking for agency B's records. The interface hiding things is only for convenience; it is not security.",
+  "options": [
+   [
+    "Tenant column with row-level security",
+    "What I used. One database, a strong safety net, simple to operate."
+   ],
+   [
+    "Schema per tenant",
+    "Stronger separation, but migrations become painful with many tenants."
+   ],
+   [
+    "Database per tenant",
+    "For strict contracts or very large customers. Highest cost."
+   ]
+  ],
+  "steps": [],
+  "followUp": {
+   "question": "What is the risk with row-level security?",
+   "answer": "Connection pooling. If the tenant is set on the connection and not on the transaction, the next request can inherit it. So I set it per transaction."
+  }
+ },
+ {
+  "section": "Your CV",
+  "question": "Why did you move a working service from PHP to Bun? Was it worth it?",
+  "answer": "The reason was [the real trigger: speed, cost, maintenance, or one language for the team]. A rewrite is expensive, so I wouldn't do it only because a runtime is newer. For an AI service much of the time goes to waiting for the model, so handling many waiting requests well matters more than raw speed. We ended up 40% faster, measured by [your metric]. Part of that came from redesigning how it worked, not only from Bun.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "How do you migrate without downtime?",
+   "answer": "Put both behind the same address, send a small share of traffic to the new one, compare results, increase step by step, and keep the way back open."
+  }
+ },
+ {
+  "section": "Your CV",
+  "question": "You have led teams. What did you actually do as a lead?",
+  "answer": "At Eaglepoint I led four developers and reviewed their work, and at Certa I mentored more than five juniors. In practice this meant making tasks small and clear, reviewing quickly, and explaining the reason in a review instead of only asking for a change. When somebody was stuck, I asked them to show me their thinking before I showed them mine. I'm also comfortable not leading: here I'd be learning your codebase first.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "How do you handle a weak pull request?",
+   "answer": "I separate what blocks from what is taste. I comment on the code, not the person, and if there are more than a few serious points, I call them instead of writing twenty comments."
+  }
+ },
+ {
+  "section": "Tricky questions",
+  "question": "Is React fast because of the virtual DOM?",
+  "answer": "Not exactly. Updating the DOM directly can be faster, and some frameworks skip the virtual DOM. What React gives is a good model: I describe how the screen should look for a given state, and React works out the smallest set of changes. The comparison itself has a cost. So React is fast enough by default, and it gets slow when we re-render large parts of the page without need.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "So what makes a React app slow in practice?",
+   "answer": "Usually too much JavaScript, state placed too high so that everything re-renders, very long lists, and request waterfalls. Rarely React itself."
+  }
+ },
+ {
+  "section": "Tricky questions",
+  "question": "Should every React project use Next.js?",
+  "answer": "No. Next.js earns its place when the first load matters, when search engines matter, or when I want server rendering and data access close together. An internal dashboard behind a login needs none of that. A Vite app that calls an API is simpler to build, host and reason about there. Next.js also brings its own caching and server and client rules, and that is a real learning cost for a team.",
+  "options": [
+   [
+    "Next.js",
+    "Public pages, SEO, fast first load on phones, content plus app in one place."
+   ],
+   [
+    "Vite with a router",
+    "Internal tools, dashboards, apps behind a login, an existing separate API."
+   ]
+  ],
+  "steps": [],
+  "followUp": {
+   "question": "You have a public site and a dashboard. What now?",
+   "answer": "One Next.js app can hold both: static or cached public pages, and a mostly client-side dashboard. I'd split them only if different teams own them or release at different speeds."
+  }
+ },
+ {
+  "section": "Tricky questions",
+  "question": "Is Redux dead?",
+  "answer": "No, but it is needed less often. Many teams used it to store API data, and query libraries do that job better. What remains is real client state, and that is usually small. Redux Toolkit is still a good choice for large apps with complex shared state, many developers, and a need to trace what happened. For a few shared values I'd use Zustand or even context.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "We already use Redux here. Would you replace it?",
+   "answer": "Not as a project of its own. I'd keep it, and move server data to RTK Query or TanStack Query one feature at a time, when we are changing that feature anyway."
+  }
+ },
+ {
+  "section": "Tricky questions",
+  "question": "We have a deadline on Friday and the design is incomplete. What do you do?",
+  "answer": "I look for what is really blocking. I list the gaps, such as the empty state, errors and mobile, and propose a sensible default for each using patterns that already exist in the product. I send that to the designer and product owner the same day, so they can say yes or no quickly. Then I build the main path first. If it still doesn't fit, I say so early, and offer a smaller version that is complete rather than a full one that is fragile.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "What would you never cut?",
+   "answer": "Permissions, data safety, and error handling around money or bookings. Visual polish and rare options can come later."
+  }
+ },
+ {
+  "section": "Tricky questions",
+  "question": "Does TypeScript make your application safe?",
+  "answer": "It makes it safer while I write it, not while it runs. The types disappear in the browser, so if the API sends something different, TypeScript won't notice. So I validate data where it enters: API responses, forms, URL parameters. After that point I trust the types. Its biggest value for me is refactoring in an unfamiliar codebase, because the compiler shows me everything I affected.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "Where do you put that validation?",
+   "answer": "In one place: the small API client. A schema checks the response and also produces the type, so there is one source of truth."
+  }
+ },
+ {
+  "section": "Tricky questions",
+  "question": "What happens between a user typing your URL and being able to use the page?",
+  "answer": "The browser finds the server's address, opens a secure connection and asks for the page. The CDN or server returns HTML. The browser reads it, finds the styles, images and scripts, and draws the first content. At this point a server-rendered page looks ready, but buttons may not work yet. Then the JavaScript loads and React attaches to the HTML, which is hydration. So there are two moments that matter: when I can see it and when I can use it. The gap between them is what a lot of JavaScript makes worse.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "Which part would you improve first?",
+   "answer": "Whichever is slowest when measured: a slow server means caching or a CDN; slow content means images or blocking files; slow interaction means less JavaScript."
+  }
+ },
+ {
+  "section": "React",
+  "question": "Explain what happens from a click to the screen changing.",
+  "answer": "The click handler asks React to update state. React doesn't change the variable immediately; it schedules a render. It then calls the component again with the new state and gets a new description of the screen. It compares this with the previous one and changes only what is different in the DOM. Then the browser paints, and effects run normally after that. So a render is a calculation, and it doesn't always mean that the DOM changes.",
+  "options": [],
+  "steps": [
+   "Event sets state",
+   "React renders: calls the component",
+   "React compares with the previous result",
+   "React updates the DOM where it differs",
+   "The browser paints, then effects run"
+  ],
+  "followUp": {
+   "question": "What causes a component to re-render?",
+   "answer": "Its own state changing, its parent rendering, or a context it reads changing. \"Props changed\" is not a cause by itself; the parent rendering is."
+  }
+ },
+ {
+  "section": "React",
+  "question": "How do you decide where a piece of state should live?",
+  "answer": "I ask who owns it. If the server owns it, it goes in a query cache. If it should survive a refresh or be shareable, it goes in the URL. If one component needs it, it stays there. If a few nearby components need it, I lift it to their parent. Only what is left, really shared client state, goes in a store. And if I can calculate it from something else, I don't store it.",
+  "options": [
+   [
+    "Local state",
+    "The default. Open or closed, the current text."
+   ],
+   [
+    "URL",
+    "Filters, tabs, page number, selected item."
+   ],
+   [
+    "Query cache",
+    "Everything that comes from the API."
+   ],
+   [
+    "Store or context",
+    "Theme, session, a cart, an editor's state."
+   ]
+  ],
+  "steps": [],
+  "followUp": {
+   "question": "What goes wrong when everything is global?",
+   "answer": "Everything depends on everything. Changes re-render distant parts, and nobody knows who may change what. It is like every service writing to the same table."
+  }
+ },
+ {
+  "section": "React",
+  "question": "Context, Zustand or Redux: which one and why?",
+  "answer": "Context isn't really a state manager; it is a way to pass a value down without handing it through every level. It fits things that change rarely, such as theme, language or the current user. When values change often, every reader re-renders, so I'd use Zustand: small, and components subscribe only to what they need. I'd choose Redux Toolkit in a large team that wants strict patterns and a history of actions.",
+  "options": [
+   [
+    "Context",
+    "Rare changes. Built in. Not for fast-changing data."
+   ],
+   [
+    "Zustand",
+    "Shared state with little setup. The team needs its own conventions."
+   ],
+   [
+    "Redux Toolkit",
+    "Large apps, many developers, traceable changes. More structure to learn."
+   ]
+  ],
+  "steps": [],
+  "followUp": {
+   "question": "What would you choose for a new mid-size app?",
+   "answer": "TanStack Query for server data, the URL for filters, local state, and Zustand only when a real need appears. Often it never does."
+  }
+ },
+ {
+  "section": "React",
+  "question": "When should you use an effect, and when not?",
+  "answer": "An effect is for keeping something outside React in step with the component: a live connection, a timer, a map or a browser API. I don't use one to calculate values from other values, because I can do that while rendering. I don't use one to react to a click, because that belongs in the click handler. And for fetching I prefer the server or a query library, since a plain effect gives me race conditions, no caching and waterfalls. In code I inherit, unnecessary effects are one of the first things I look for.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "How do you know an effect is written correctly?",
+   "answer": "It cleans up what it started. If the component can be removed and added again with no difference, it is right. That is what Strict Mode checks in development."
+  }
+ },
+ {
+  "section": "React",
+  "question": "A page feels slow when typing in a search box. How do you approach it?",
+  "answer": "I measure first, with the React Profiler, to see what renders on each letter. Often the text is stored high up, so the whole page renders. The best fix is then structural: move the state closer to the input. If the list itself is heavy, I let the input update first and the list follow, or show fewer rows. Memoising is my last step, because it adds complexity and one unstable prop breaks it. If the delay is from requests, I wait for a pause in typing and cancel old requests.",
+  "options": [],
+  "steps": [
+   "Measure what renders",
+   "Move state down",
+   "Make the list update lower priority",
+   "Render only visible rows",
+   "Memoise where it is proven to help"
+  ],
+  "followUp": {
+   "question": "Does the React Compiler make this unnecessary?",
+   "answer": "It removes much of the manual memoising. It doesn't fix a list that is too long, state in the wrong place, or too many requests."
+  }
+ },
+ {
+  "section": "React",
+  "question": "How would you build a long form: which approach and why?",
+  "answer": "For one or two fields, plain React state is fine. For a real form I'd use React Hook Form with a Zod schema. It keeps the values in the inputs, so the whole form doesn't re-render at each letter, and it handles errors, touched fields and submission. The schema can be shared with the server, so both sides apply the same rules. I show errors when the user leaves a field or submits, not from the first letter, and I never lose what they typed.",
+  "options": [
+   [
+    "Plain state",
+    "Small forms, full control. Repetitive as it grows."
+   ],
+   [
+    "React Hook Form with a schema",
+    "Most real forms. One more library to know."
+   ],
+   [
+    "Native form with a server action",
+    "Simple forms in Next.js that should work before JavaScript loads."
+   ]
+  ],
+  "steps": [],
+  "followUp": {
+   "question": "Is client validation enough?",
+   "answer": "Never. It is there to help the user. The server validates again, because anyone can call the API without the form."
+  }
+ },
+ {
+  "section": "React",
+  "question": "How do you design a reusable component?",
+  "answer": "I start from two or three real uses, not from imagination. Then I keep the interface small: a few clear variants instead of many true or false options, since those create combinations nobody designed. I prefer passing content in over adding another setting each time. The styling comes from the design tokens. Keyboard, focus, loading, disabled and long text are part of the component, not of the page. And I wait before generalising: two similar things are not always the same thing.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "A component has 25 props. What do you do?",
+   "answer": "I look at how it is used. Usually it is two or three components in one. I split it, or let callers compose the parts, and move the usages over gradually."
+  }
+ },
+ {
+  "section": "React",
+  "question": "Material UI or shadcn/ui: which would you choose?",
+  "answer": "MUI if I need many ready components quickly, especially for admin screens with complex tables and date pickers, and if looking a bit like Material is acceptable. shadcn if the design is custom, because the code is copied in my project and I can change anything, built on accessible primitives. The price is that I maintain that code. My recent work is with shadcn and Tailwind. In an existing product I'd use what is already there, because mixing two systems is worse than either.",
+  "options": [
+   [
+    "MUI",
+    "Fast start, very complete. Hard to move far away from its look."
+   ],
+   [
+    "shadcn/ui",
+    "Full control, custom design. You own the updates."
+   ],
+   [
+    "Build your own",
+    "Only for things that are truly special to the product."
+   ]
+  ],
+  "steps": [],
+  "followUp": {
+   "question": "How do you turn a Figma design into components?",
+   "answer": "Tokens first: colours, spacing, type. Then find the repeated pieces and their states. Then I ask about what isn't drawn: empty, error, long text, small screens."
+  }
+ },
+ {
+  "section": "Data fetching & Next.js",
+  "question": "What are your options for fetching data in React, and which do you choose?",
+  "answer": "I choose by where the data is needed and how alive it is. For the first view of a page in Next.js, I fetch in a Server Component: no loading spinner at the start, less JavaScript and close to the database. For data the user interacts with, such as filtering, polling, infinite scroll or optimistic updates, I use TanStack Query. I avoid fetching in an effect, because I would have to rebuild caching, cancelling and retries myself. The two work together: the server loads the first data and TanStack Query takes over.",
+  "options": [
+   [
+    "Server Component",
+    "First load, SEO, secrets stay on the server. Not for highly interactive data."
+   ],
+   [
+    "TanStack Query",
+    "Interactive or live data in the browser. Adds a library and a cache to understand."
+   ],
+   [
+    "Effect with fetch",
+    "Only a tiny one-off. No cache, races, waterfalls."
+   ],
+   [
+    "Route loaders",
+    "Good in apps with TanStack Router or React Router: data starts loading before the page renders."
+   ]
+  ],
+  "steps": [],
+  "followUp": {
+   "question": "How do you avoid showing a spinner after the server already loaded the data?",
+   "answer": "I prefetch on the server and pass that cache to the browser, so the client library starts with data and refreshes quietly later."
+  }
+ },
+ {
+  "section": "Data fetching & Next.js",
+  "question": "TanStack Query, SWR or RTK Query: why one and not another?",
+  "answer": "They solve the same problem: caching server data in the browser. I choose TanStack Query as the default because it is strongest on changes: optimistic updates, rollback, invalidation, infinite lists, and good developer tools. SWR is smaller and nice when the app mostly reads. RTK Query makes sense if the project already uses Redux, since it shares the same store and tools. I'd not add a second one to a codebase that already has one.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "What does it do that you can't do with fetch and state?",
+   "answer": "I could, but I'd be writing a cache: sharing one request between components, knowing when data is old, retrying, cancelling, and refreshing after a change. That is the library."
+  }
+ },
+ {
+  "section": "Data fetching & Next.js",
+  "question": "Explain server rendering, static, incremental and client rendering. How do you choose?",
+  "answer": "I ask two questions: is the page the same for everyone, and how old may it be? The same and rarely changing: static, built ahead and served from the CDN. The same but changing: static with regeneration, by time or when an editor publishes. Different for each user, and it must be right: render on the server for each request. Private and very interactive: render in the browser. And one page can mix them: a static frame arrives at once while personal parts stream in. Newer Next.js versions make that mix the normal approach.",
+  "options": [
+   [
+    "Static",
+    "Marketing, docs. Fastest and cheapest."
+   ],
+   [
+    "Incremental",
+    "Product or blog pages. Someone may see a slightly old version."
+   ],
+   [
+    "Server, per request",
+    "Personal or always-fresh pages. Costs server time."
+   ],
+   [
+    "Client",
+    "Dashboards behind a login. Slower first view, no SEO."
+   ]
+  ],
+  "steps": [],
+  "followUp": {
+   "question": "A product page with a live stock number?",
+   "answer": "Static or cached page for the description and images, and the stock number loaded separately, so one changing number doesn't make the entire page slow."
+  }
+ },
+ {
+  "section": "Data fetching & Next.js",
+  "question": "What is the difference between Server and Client Components, and how do you decide?",
+  "answer": "Server Components run only on the server. They can read data directly and send no JavaScript for themselves, but they can't hold state or respond to clicks. Client Components can, and their code goes to the browser. I start with the server and add a Client Component where there is interaction, as low as possible: the button, not the page. A common misunderstanding is that Client Components render only in the browser; on the first load they are also rendered to HTML on the server.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "What happens if you mark the whole page as client?",
+   "answer": "It works, but you lose the benefit: everything it imports goes to the browser and data must come through an API. It is a fair first step in a migration, not a goal."
+  }
+ },
+ {
+  "section": "Data fetching & Next.js",
+  "question": "In Next.js: Server Actions, Route Handlers or a separate backend?",
+  "answer": "Server Actions for changes that come from my own interface: submit a form, update the data, refresh the page. Route Handlers when something outside calls me: a webhook, a mobile app, a file download. A separate backend, such as NestJS, when there are several clients, long-running jobs, or business rules that shouldn't depend on the website. For all three the rule is the same: they are public addresses, so check identity, permission and input every time.",
+  "options": [
+   [
+    "Server Action",
+    "Forms and changes from your own UI. Not for loading data."
+   ],
+   [
+    "Route Handler",
+    "Webhooks, public API, streaming."
+   ],
+   [
+    "Separate backend",
+    "Many clients, queues, a team of its own. More to run and deploy."
+   ]
+  ],
+  "steps": [],
+  "followUp": {
+   "question": "Why not load data with a Server Action?",
+   "answer": "They are built for changes: they are sent as POST requests and run one after another, so you lose caching and parallel loading."
+  }
+ },
+ {
+  "section": "Data fetching & Next.js",
+  "question": "How do you handle caching without showing people wrong data?",
+  "answer": "I first ask for each type of data: how wrong may it be, and for how long? A list of countries can be a day old; a balance can't be old at all. Then I choose the place: browser, CDN, server or Redis. Then I plan how it is cleared, because that is the hard part: by time, or when something changes. The person who made the change must see it immediately; others can often wait a few seconds. And anything personal must have the user in its key, or not be in a shared cache.",
+  "options": [],
+  "steps": [
+   "How stale may it be?",
+   "Who may see it: everyone or one user?",
+   "Where to cache",
+   "What clears it",
+   "What happens if the cache is down"
+  ],
+  "followUp": {
+   "question": "How does Next.js handle it?",
+   "answer": "Recent versions don't cache by default; I opt in. I tag cached data and clear the tag after a change, either immediately for the person editing or in the background for everyone."
+  }
+ },
+ {
+  "section": "Data fetching & Next.js",
+  "question": "REST, GraphQL or tRPC?",
+  "answer": "REST is my default: everybody understands it, HTTP caching works, and any client can use it. GraphQL is useful when several different clients need different shapes of the same connected data, but it moves complexity to the server: permissions per field, query cost and caching. tRPC is excellent when one team owns both sides in TypeScript, since a change in the API shows up as an error in the frontend. But it isn't meant for outside clients.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "A mobile screen needs data from five REST endpoints. Do you switch to GraphQL?",
+   "answer": "Not for that alone. I'd add one endpoint shaped for that screen. I'd think about GraphQL if this happens everywhere, with several clients."
+  }
+ },
+ {
+  "section": "Data fetching & Next.js",
+  "question": "How would you handle login and permissions in a Next.js app?",
+  "answer": "The session lives in a secure cookie that JavaScript can't read, not in local storage, since any script on the page could steal it from there. A quick check at the edge redirects people who aren't signed in; that is for a good experience. The real check sits next to the data: each page, action and endpoint asks \"who is this, and may they do this to this record?\" The interface then hides what a person can't do, but only as a convenience.",
+  "options": [
+   [
+    "Session in the database or Redis",
+    "Easy to end at once. One lookup for each request."
+   ],
+   [
+    "JWT",
+    "No lookup, good between services. Hard to revoke, so keep it short."
+   ],
+   [
+    "Hosted provider",
+    "Fast and safe start with social login. Cost and dependence."
+   ]
+  ],
+  "steps": [],
+  "followUp": {
+   "question": "Why not check permissions in the layout?",
+   "answer": "A layout stays in place when moving between pages, so the check may not run again. And actions don't go through it at all."
+  }
+ },
+ {
+  "section": "Data fetching & Next.js",
+  "question": "An action succeeds on the server but the screen shows old data. How do you think about it?",
+  "answer": "There are several copies of the data, and one wasn't refreshed. I follow it from the source: is the database right? Is the API response right? Is a server or CDN cache old? Is the browser's query cache old? Or was the value copied in local state and never updated? The first wrong place is the bug. The fix is usually to connect the change to the right invalidation, not to add a page reload.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "How do you prevent this kind of bug?",
+   "answer": "One owner for each piece of data, one place where cache keys are defined, and each change declares what it makes out of date."
+  }
+ },
+ {
+  "section": "Mini system design",
+  "question": "Design a searchable, filterable table of 100,000 bookings.",
+  "answer": "The browser never gets 100,000 rows. Search, filters, sorting and paging happen in the database, and the browser gets one page. The filters live in the URL, so refresh, back and sharing work. While typing I wait for a short pause and cancel older requests. I keep the old rows visible while new ones load, so that the table doesn't jump. In the database I need an index that matches the common filter and sort.",
+  "options": [],
+  "steps": [
+   "Ask: which filters, how fresh, who may see what",
+   "URL holds filters, sort and page",
+   "API validates them and returns one page",
+   "Index for the most common query",
+   "States: loading, no results, error, updating",
+   "Mobile: cards or fewer columns"
+  ],
+  "followUp": {
+   "question": "Page numbers or \"load more\"?",
+   "answer": "Page numbers for admin work, since people want to jump and count. A cursor for feeds and very deep lists, since it stays fast and doesn't repeat rows."
+  }
+ },
+ {
+  "section": "Mini system design",
+  "question": "Design a multi-step application form that takes 20 minutes to fill in.",
+  "answer": "The main risk is losing someone's work, so the draft is saved on the server after each step, and also quietly while they type. Each step has its own address, so back and refresh work. One schema for each step validates in the browser, and the full application is validated again on the server at submission. Submission must be safe to repeat: a double click or a retry should not create two applications.",
+  "options": [],
+  "steps": [
+   "Draft record created at the start",
+   "One route per step, progress visible",
+   "Save on step change and after a pause in typing",
+   "Validate the step, then everything on submit",
+   "Submit once, using a unique key",
+   "Focus and announce errors for keyboard and screen reader users"
+  ],
+  "followUp": {
+   "question": "They open it on a phone and a laptop at the same time?",
+   "answer": "I keep a version number on the draft. If the saved version is newer than mine, I tell the person and let them choose, instead of overwriting silently."
+  }
+ },
+ {
+  "section": "Mini system design",
+  "question": "Design a notification bell with an unread count.",
+  "answer": "A notifications table with the user, type, data, and when it was read. When something happens, the main action saves it and a background job creates the notifications, so the user isn't kept waiting. The browser loads the count and the latest few, then gets updates through Server-Sent Events. If \"within a minute\" is good enough, I'd start with polling, since it is much simpler. Marking as read can be optimistic, because failure is rare and harmless.",
+  "options": [],
+  "steps": [
+   "Store notifications for each user",
+   "Create them in a background job",
+   "Load the count and the latest page",
+   "Live updates by SSE, or polling first",
+   "Mark as read optimistically"
+  ],
+  "followUp": {
+   "question": "One event notifies 50,000 people. What changes?",
+   "answer": "I wouldn't write 50,000 rows during the request. A queue writes in batches, or I store one announcement and record only who has read it."
+  }
+ },
+ {
+  "section": "Mini system design",
+  "question": "Design uploading large audio files from phones on weak networks.",
+  "answer": "This is close to what I did for the university platform, with more than 100,000 audio submissions. I wouldn't send files through my API. The API gives a temporary upload link, and the phone sends the file directly to storage. For large files on weak networks I'd upload in parts, so a lost connection resumes instead of starting again. When it is done, a job checks the format, length and quality, and then it goes to human review. The person sees clear progress and can retry. [Compare this with how your real system worked.]",
+  "options": [],
+  "steps": [
+   "API checks permission and issues a temporary link",
+   "Upload straight to storage, in parts",
+   "Show progress, pause and retry",
+   "Background job validates the file",
+   "Status: uploading, checking, in review, accepted, rejected"
+  ],
+  "followUp": {
+   "question": "How do you stop bad files?",
+   "answer": "Limit type and size in the link itself, check the real content after upload and not only the file name, and keep it private until it passes."
+  }
+ },
+ {
+  "section": "Mini system design",
+  "question": "Design a dashboard with six widgets, and one of them is very slow.",
+  "answer": "One slow widget must never block the page. Each widget loads by itself, with its own loading and error state, and the page frame appears at once. Then I'd ask why it is slow. If it calculates totals from millions of rows, I'd prepare the result in advance, with a summary table refreshed every few minutes, and show \"updated 3 minutes ago\". For most dashboards that is honest and good enough.",
+  "options": [],
+  "steps": [
+   "Show the frame immediately",
+   "Load widgets independently",
+   "One error doesn't break the others",
+   "Precalculate the expensive one",
+   "Show how fresh the data is"
+  ],
+  "followUp": {
+   "question": "One request for everything, or six?",
+   "answer": "Six, or streamed parts, when their speeds differ. One combined request is fine if they are all fast, but then the slowest decides for all."
+  }
+ },
+ {
+  "section": "Mini system design",
+  "question": "Design search suggestions while the user types.",
+  "answer": "On the frontend: wait for about 200 to 300 milliseconds of pause, need at least two letters, cancel the previous request, and cache recent results. On the backend: a fast query with a limit of about ten, using a proper text index, because \"contains\" searches on a large table are slow. It also has to work by keyboard: arrows, Enter, Escape, and a screen reader hearing how many results there are. That is hard to do well, so I'd use a tested component.",
+  "options": [
+   [
+    "PostgreSQL search",
+    "Start here. Good enough for most products, nothing new to run."
+   ],
+   [
+    "Elasticsearch or similar",
+    "Typos, ranking, many languages, huge data. A second system to keep in sync."
+   ]
+  ],
+  "steps": [],
+  "followUp": {
+   "question": "What if results arrive in the wrong order?",
+   "answer": "Cancelling the old request solves it, and a query library does it for me, because each search text has its own cache entry."
+  }
+ },
+ {
+  "section": "Backend performance",
+  "question": "An API endpoint is slow. How do you investigate?",
+  "answer": "I find where the time goes before I change anything. Is it always slow, or only for some users or at some times? Then I split it: waiting for the database, waiting for another service, or our own code. For the database I look at the number of queries first and then at the plan of the slowest. The usual causes are one query for each row, a missing index, too much data returned, or calls made one after another that could run together. Then I fix the largest one and measure again.",
+  "options": [],
+  "steps": [
+   "Confirm with numbers, and look at the slowest 5%",
+   "Split: database, other services, own code",
+   "Count queries, then read the plan",
+   "Fix the largest cause",
+   "Measure again and add an alert"
+  ],
+  "followUp": {
+   "question": "Why look at the slowest 5% and not the average?",
+   "answer": "The average hides pain. If one request in twenty takes four seconds, a user who loads twenty things meets it on nearly every visit."
+  }
+ },
+ {
+  "section": "Backend performance",
+  "question": "When do you add Redis, and when not?",
+  "answer": "I add a cache when the same expensive answer is read many times and may be slightly old. I don't add it to hide a missing index, because then I have a slow query and a stale data problem. Every cache raises the question of how it is cleared. So the order is: fix the query, then consider caching. Redis is also useful for other jobs: sessions, rate limits, queues, and passing live events between servers. On Eskista I use it for caching and sessions.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "What if Redis goes down?",
+   "answer": "For a cache, the app should fall back to the database, with some limit so it isn't flooded. For sessions it is serious, since people are signed out, so I'd want a replica or a fallback."
+  }
+ },
+ {
+  "section": "Backend performance",
+  "question": "Which work do you move to a background queue?",
+  "answer": "Anything the user doesn't need to wait for, or that may fail and need a retry: emails, SMS, file processing, reports, calls to slow services. The request saves the job and answers at once, and a worker does it. The jobs must be safe to run twice, because retries happen. And the user needs to see a status, otherwise \"in the background\" feels like \"lost\". For the clinics, reminders by SMS and email are the kind of work I'd put there.",
+  "options": [
+   [
+    "BullMQ with Redis",
+    "Simple and good for Node apps."
+   ],
+   [
+    "A table in PostgreSQL",
+    "No new system, saved together with your data. For moderate volume."
+   ],
+   [
+    "Kafka",
+    "Large event streams with many consumers. Too much for sending emails."
+   ]
+  ],
+  "steps": [],
+  "followUp": {
+   "question": "A job keeps failing. What happens?",
+   "answer": "Retry a few times with growing pauses, then move it to a failed list with an alert, so it neither blocks others nor disappears."
+  }
+ },
+ {
+  "section": "Backend performance",
+  "question": "Traffic is going to grow ten times. What do you prepare?",
+  "answer": "I'd find what breaks first, with a load test, and not guess. Servers without stored state are easy: add more. The database is usually the limit, so I'd check slow queries, indexes and the number of connections, since every new server opens more of them. Then cache what is read often, serve static content from a CDN, and move slow work to a queue. Splitting into microservices isn't my first answer; it adds complexity, and usually the database is still the bottleneck.",
+  "options": [],
+  "steps": [
+   "Load test and find the first limit",
+   "Fix queries and connection use",
+   "Cache and CDN",
+   "Queue slow work",
+   "Add servers, then database replicas",
+   "Limits, so that overload fails politely"
+  ],
+  "followUp": {
+   "question": "What is the risk with read replicas?",
+   "answer": "They are slightly behind. A user saves something, reads from a replica, and doesn't see it. So reads just after a change go to the main database."
+  }
+ },
+ {
+  "section": "Backend performance",
+  "question": "PostgreSQL or MongoDB: how do you choose?",
+  "answer": "PostgreSQL by default. Most business data is connected: users, bookings, payments. I want relations, transactions and rules the database enforces. It also stores JSON well when some fields are flexible. I'd choose MongoDB when the data really is independent documents with changing shapes, read and written as a whole. \"We don't know the schema yet\" isn't a reason for me, because then the schema exists only in the code, where it is harder to see.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "Is one of them faster?",
+   "answer": "It depends on how you read the data. One document with everything inside is fast to read, and painful to update if the same data is repeated in many places."
+  }
+ },
+ {
+  "section": "Accessibility & speed",
+  "question": "How do you make accessibility part of your work, not something at the end?",
+  "answer": "I build it into the normal steps. In design review I ask about contrast, focus and error messages. In code I use real buttons, links and labels, and tested components for hard things like dialogs. Before a pull request, I go through the feature using only the keyboard. Automated checks run in CI; at Rem, for example, tests make sure that every link has a real target. But they catch only part of it. For important flows I also try a screen reader. Doing it from the start is cheap; adding it afterwards is not.",
+  "options": [],
+  "steps": [
+   "Design: contrast, focus, errors, touch size",
+   "Code: real HTML elements first",
+   "Self-check: keyboard only, 200% zoom",
+   "CI: automated checks",
+   "Key flows: screen reader"
+  ],
+  "followUp": {
+   "question": "Your site scored 100. Is it accessible?",
+   "answer": "It passed what a tool can check. A tool can't tell whether the text for an image makes sense, or whether the keyboard order is logical. So 100 is the start."
+  }
+ },
+ {
+  "section": "Accessibility & speed",
+  "question": "What makes a custom dropdown or dialog difficult?",
+  "answer": "Drawing it is easy; behaving like a native one is hard. With a dialog, focus must move in, stay in, and return to the button when it closes. Escape should close it, and a screen reader should hear its title. A dropdown needs arrow keys, typing to jump, and announcements. So my order is: native element if it is enough, then a tested library such as Radix, and a custom one only if there is no other way.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "The designer wants a custom look for a native select. What do you do?",
+   "answer": "Style the closed field and keep the native list, which works best on phones. If the list itself has to be special, I use the tested library, not my own."
+  }
+ },
+ {
+  "section": "Accessibility & speed",
+  "question": "Your calendar uses drag and drop. How does someone use it without a mouse?",
+  "answer": "Dragging should be a shortcut, never the only way. Opening a viewing and changing its time in a normal form does the same job, and works with a keyboard, a screen reader and a shaky hand. Keyboard support alone isn't enough, because some people use a pointer but can't drag; the current accessibility guidelines ask for a way without dragging. On phones that form is better for everybody. [Say honestly which of these your calendar has today.]",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "How would a screen reader user know that it moved?",
+   "answer": "A short announcement after the change, for example \"Viewing moved to Tuesday, 10 AM\", in an area the screen reader listens to."
+  }
+ },
+ {
+  "section": "Accessibility & speed",
+  "question": "A page is slow on phones. Walk me through your process.",
+  "answer": "I separate three problems: slow to appear, slow to respond, and jumping around. Slow to appear is usually the server, a large image, or files that block the page. Slow to respond is too much JavaScript. Jumping is content without reserved space. I check real-user data to see which one people have, then use lab tools to find the cause. Phones suffer more from JavaScript than laptops do, so sending less of it often helps most.",
+  "options": [],
+  "steps": [
+   "Real-user data: which problem?",
+   "Lab test on a slow phone profile",
+   "Appear: server, main image, blocking files",
+   "Respond: less JavaScript, split it, delay third parties",
+   "Jump: reserve space"
+  ],
+  "followUp": {
+   "question": "Marketing wants to add three more tracking scripts.",
+   "answer": "I'd measure the cost and show it, for example \"this adds 400 milliseconds on a mid-range phone\". Then we decide together: load it later, only on some pages, or remove an old one."
+  }
+ },
+ {
+  "section": "Accessibility & speed",
+  "question": "How do you build one interface that works from phone to large screen?",
+  "answer": "I start from the small screen, because it forces me to decide what matters. Then I let the content decide where the layout changes, not specific devices. Some things shouldn't just shrink. For the Propily calendar I built a separate agenda view for 375 pixels, because a week grid on a phone is unusable. I test with long names, large text and real data, since designs usually show short, perfect content.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "Same component with CSS, or two components?",
+   "answer": "CSS as long as it is the same thing arranged differently. Two views when the task is different, but they share the same data and logic."
+  }
+ },
+ {
+  "section": "How you work",
+  "question": "Take me through a feature from Figma to production.",
+  "answer": "First I make sure that I understand the goal and what \"done\" means, with the product owner and QA. I read the design for what is missing: empty, error, loading, small screens, permissions. Then I agree on the shape of the data, so that frontend and backend can move together. I build in small pull requests, with tests around the risky parts. It goes through CI, QA and user acceptance, and I release it behind a flag if it is risky. After the release I check errors and usage. It isn't finished when it is merged.",
+  "options": [],
+  "steps": [
+   "Goal and acceptance criteria",
+   "Gaps in the design",
+   "Agree on the API contract",
+   "Small pull requests with tests",
+   "CI, QA, UAT, release",
+   "Check after release"
+  ],
+  "followUp": {
+   "question": "QA finds a serious bug an hour before release.",
+   "answer": "I say what it affects and how likely it is. Then: fix if it is small and testable, turn off the flag, or release without that part. I don't rush an untested fix."
+  }
+ },
+ {
+  "section": "How you work",
+  "question": "You join and the codebase is unfamiliar, with no documentation. What are your first days like?",
+  "answer": "I run it and use it as a user would. Then I follow one real action from the button to the database, and write down what I learn; that becomes the first documentation. I read recent pull requests to see how the team works. I take a small bug early, because fixing something teaches me the process as well as the code. After a week or two, I'd give you a short list: what is complete, what is fragile, and what I'd do first and why.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "You find something you'd have built very differently.",
+   "answer": "I ask why before I judge; there is often a reason. If it works, I leave it. If it slows us down, I bring numbers and a gradual plan, not a rewrite."
+  }
+ },
+ {
+  "section": "How you work",
+  "question": "A user reports a bug you can't reproduce.",
+  "answer": "I collect the exact facts: which account, page, time, device, and what they expected. Then I look at the logs and error tracking for that moment. If the server response was right, the problem is in the interface; if it was wrong, it is in the backend or the data. I try with the same role and similar data, since most \"impossible\" bugs are a different permission, time zone, old browser tab or unusual data. If I still can't see it, I add logging and tell the user what I'm doing.",
+  "options": [],
+  "steps": [],
+  "followUp": {
+   "question": "How do you make sure that it doesn't return?",
+   "answer": "A test that fails with the bug and passes with the fix, at the lowest level where it shows. Then I look for the same pattern elsewhere."
+  }
+ },
+ {
+  "section": "How you work",
+  "question": "What do you test, and what don't you?",
+  "answer": "I test what would hurt if it broke. Business rules get fast unit tests. The API gets tests against a real database, because that is where permissions and constraints live. The interface gets tests that use it like a person: find the button, click, see the result. And a few full tests for the most important flows, such as login and booking. I don't aim for 100% coverage, and I don't test details like internal state, since those tests break with every refactor.",
+  "options": [
+   [
+    "Unit",
+    "Rules and calculations. Fast, many."
+   ],
+   [
+    "Integration",
+    "API with database, screens with fake network. The best value."
+   ],
+   [
+    "End to end",
+    "Few, only key flows. Slow and sometimes unstable."
+   ]
+  ],
+  "steps": [],
+  "followUp": {
+   "question": "There are no tests, and you need to change something risky.",
+   "answer": "First I write tests that record what it does today, even if it is strange. Then I change it, and I can see exactly what I affected."
+  }
+ }
+]
