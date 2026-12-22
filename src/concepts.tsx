@@ -2,6 +2,8 @@ import { useState, type Dispatch } from 'react';
 import raw from './data/concepts.json';
 import { pickRandom } from './lib';
 import { href, type Action, type State } from './store';
+import { Diagram } from './diagram';
+import { diagramForQuestion } from './diagrams';
 import { Timed } from './timed';
 
 type Concept = {
@@ -11,6 +13,8 @@ type Concept = {
   options: string[][];
   steps: string[];
   followUp: { question: string; answer: string };
+  /** The three things a good answer must include. */
+  points: string[];
 };
 type Props = { state: State; dispatch: Dispatch<Action>; params: URLSearchParams };
 
@@ -74,6 +78,7 @@ function Answer({ concept: c }: { concept: Concept }) {
           <dl className="map">{c.options.map(([name, why]) => <div key={name}><dt>{name}</dt><dd>{why}</dd></div>)}</dl></>
       )}
       {c.steps.length > 0 && <><h3>The flow</h3><ol>{c.steps.map((s) => <li key={s}>{s}</li>)}</ol></>}
+      {diagramForQuestion[c.question] && <Diagram id={diagramForQuestion[c.question]!} />}
       <h3>They may follow up: {c.followUp.question}</h3>
       <p>{c.followUp.answer}</p>
     </>

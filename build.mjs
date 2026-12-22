@@ -1,14 +1,19 @@
 // npm run build makes dist/; npm run dev also serves it and reloads on every save.
 import * as esbuild from 'esbuild';
-import { cp } from 'node:fs/promises';
+import { cp, rm } from 'node:fs/promises';
 
 const watch = process.argv.includes('--watch');
+// Chunk names change with their content, so start clean.
+await rm('dist', { recursive: true, force: true });
 await cp('index.html', 'dist/index.html');
 
 const options = {
   entryPoints: { app: 'src/main.tsx' },
   outdir: 'dist',
   bundle: true,
+  // Splitting keeps Mermaid in its own files, downloaded only when a diagram is opened.
+  splitting: true,
+  chunkNames: 'chunks/[name]-[hash]',
   format: 'esm',
   jsx: 'automatic',
   loader: { '.md': 'text' },

@@ -74,3 +74,9 @@ textarea { width: 100%; font: inherit; color: inherit; background: var(--fill); 
 .prompt { white-space: pre-wrap; }
 @media (max-width: 560px) { .flow { grid-template-columns: minmax(0, 1fr); gap: 8px; } .flow button { min-height: 52px; } .flow li::after { display: none; } .flow-detail { min-height: 7em; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.diagram { border: 2px solid var(--line); border-radius: 12px; padding: 4px 16px; margin: 16px 0 20px; } .diagram[open] { padding-bottom: 12px; }
+.diagram h4 { font-size: 16px; margin: 14px 0 4px; } .diagram ol { margin-bottom: 0; }
+.diagram-scroll { overflow-x: auto; overscroll-behavior-x: contain; background: var(--fill); border-radius: 10px; padding: 12px; margin: 6px 0 0; }
+.diagram-svg { width: 100%; max-width: var(--w); min-width: calc(var(--w) * .85); margin: auto; }
+.diagram-svg svg { display: block; width: 100%; height: auto; max-width: none !important; }

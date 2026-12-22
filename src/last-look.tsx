@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import prompt from './data/claude-code-prompt.md';
 import data from './data/last-look.json';
+import { Diagram } from './diagram';
+import { diagramForFlow } from './diagrams';
 import { href } from './store';
 
 const performance = [
@@ -33,6 +35,7 @@ export function LastLook() {
       <Flows />
       <h2>Where should this state live?</h2>
       <StateGuide />
+      <Diagram id="state" />
       <h2>Short answers</h2>
       <Pairs rows={data.answers} />
       <h2>If you get stuck, and at the end</h2>
@@ -62,6 +65,7 @@ function Flows() {
       </div>
       {/* The key gives every flow its own step counter. */}
       <Flow key={flow.title} steps={flow.steps} say={flow.say} />
+      {diagramForFlow[flow.title] && <Diagram key={`d-${flow.title}`} id={diagramForFlow[flow.title]!} />}
     </div>
   );
 }
