@@ -5,6 +5,7 @@ import { href, type Action, type State } from './store';
 import { Diagram } from './diagram';
 import { diagramForQuestion } from './diagrams';
 import { simForQuestion, sims } from './explore';
+import { canRecord, useRecorder } from './recorder';
 import { Timed } from './timed';
 
 type Concept = {
@@ -115,14 +116,17 @@ type Round =
 
 export function SpokenMock({ dispatch }: { dispatch: Dispatch<Action> }) {
   const [round, setRound] = useState<Round>({ status: 'setup' });
+  const [record, setRecord] = useState(false);
+  const mic = useRecorder();
 
   if (round.status === 'setup') {
-    const start = (counts: number[]) => {
+    const start = async (counts: number[]) => {
       const list = sections.flatMap((s, i) => {
         const pool = concepts.filter((c) => c.section === s);
         // A real call always opens with "Tell me about yourself".
         return i === 0 ? [pool[0]!, ...pickRandom(pool.slice(1), counts[0]! - 1)] : pickRandom(pool, counts[i]!);
       });
+      if (record && await mic.open()) mic.start();
       setRound({ status: 'answering', list, index: 0, again: [] });
     };
     return (
@@ -134,6 +138,10 @@ export function SpokenMock({ dispatch }: { dispatch: Dispatch<Action> }) {
             <button key={r.label} className={i === 0 ? 'primary' : undefined} onClick={() => start(r.counts)}>{r.label}</button>
           ))}
         </div>
+        {canRecord && (
+          <label className="check"><input type="checkbox" checked={record} onChange={(e) => setRecord(e.target.checked)} /> Record my answers, so I can listen to them</label>
+        )}
+        <p className="soft">Recording is optional. The sound stays in this browser tab and is never uploaded or saved. Each clip is deleted when you go to the next question.</p>
       </>
     );
   }
@@ -149,11 +157,17 @@ export function SpokenMock({ dispatch }: { dispatch: Dispatch<Action> }) {
   }
 
   const concept = round.list[round.index]!;
-  const compare = () => setRound({ ...round, status: 'comparing' });
+  const compare = () => {
+    mic.stop();
+    setRound({ ...round, status: 'comparing' });
+  };
   const rate = (rating: 'good' | 'again') => {
     dispatch({ type: 'rated', question: concept.question, rating });
     const again = rating === 'again' ? [...round.again, concept] : round.again;
-    setRound(round.index + 1 < round.list.length
+    const more = round.index + 1 < round.list.length;
+    if (more) mic.start();
+    else mic.close();
+    setRound(more
       ? { status: 'answering', list: round.list, index: round.index + 1, again }
       : { status: 'done', list: round.list, again });
     scrollTo(0, 0);
@@ -167,9 +181,38 @@ export function SpokenMock({ dispatch }: { dispatch: Dispatch<Action> }) {
   return round.status === 'answering' ? (
     <Timed key={concept.question} seconds={SECONDS} onTimeout={compare}>
       {heading}
+      {mic.error && <p role="alert">{mic.error}</p>}
+      {mic.recording && <p className="recording" role="status">Recording your answer</p>}
       <button className="primary" onClick={compare}>I've answered, compare</button>
     </Timed>
   ) : (
-    <>{heading}<Answer concept={concept} /><h3>How was your answer?</h3><Rate onRate={rate} /></>
+    <>
+      {heading}
+      {mic.clip && (
+        <div className="listen"><h3>Listen to your answer</h3><audio controls src={mic.clip} /></div>
+      )}
+      <Checklist key={concept.question} points={concept.points} />
+      <Answer concept={concept} />
+      <h3>How was your answer?</h3>
+      <Rate onRate={rate} />
+    </>
+  );
+}
+
+/** The three things a good answer must include, ticked by the person after they answer. */
+function Checklist({ points }: { points: string[] }) {
+  const [said, setSaid] = useState<boolean[]>(points.map(() => false));
+  const count = said.filter(Boolean).length;
+  return (
+    <fieldset className="checklist">
+      <legend>Did you say these three things?</legend>
+      {points.map((p, i) => (
+        <label key={p} className="check">
+          <input type="checkbox" checked={said[i]} onChange={() => setSaid(said.map((v, j) => (j === i ? !v : v)))} />
+          <span>{p}</span>
+        </label>
+      ))}
+      <p aria-live="polite"><b>{count} of {points.length}.</b> {count === points.length ? 'All three. Now check the wording below.' : 'Read the model answer below, then say the missing ones aloud.'}</p>
+    </fieldset>
   );
 }
