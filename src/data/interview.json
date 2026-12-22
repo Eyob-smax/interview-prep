@@ -69,6 +69,12 @@
    "text": "Yes. I already work remotely with US and UK teams. [Say exactly what happens to your current work: what you will finish or hand over, and by what date.]\n\nFrom [date], this would be my main commitment, and I've planned my days around those hours."
   },
   {
+   "id": "bestfit",
+   "title": "Why are you the best fit?",
+   "when": "About 35 seconds",
+   "text": "Because I own features end to end, from the design to Docker and deployment. I turn a Figma design into clean, reusable components with libraries like shadcn and MUI, connect them to the API, and test them at each level: unit, component, integration and end to end, mostly with Vitest. I also understand what happens after the merge: CI/CD, infrastructure and deployment. So you don't get someone who builds the screen and hands it off. You get someone who takes it to production and checks that it works there."
+  },
+  {
    "id": "close",
    "title": "Your closing line",
    "when": "About 20 seconds",

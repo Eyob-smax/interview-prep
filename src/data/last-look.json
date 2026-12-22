@@ -253,6 +253,57 @@
      "Watch errors, speed and usage. Roll back if needed."
     ]
    ]
+  },
+  {
+   "title": "How I ship a feature",
+   "say": "I don't build the screen and hand it off. I take it to production and check that it works there.",
+   "steps": [
+    [
+     "Design",
+     "Figma",
+     "Read the design for what is missing: empty, error, loading, small screens."
+    ],
+    [
+     "Code",
+     "Components",
+     "Clean, reusable components, with shadcn or MUI."
+    ],
+    [
+     "Code",
+     "API",
+     "Agree on the data shape, then connect the components to the API."
+    ],
+    [
+     "Code",
+     "Tests",
+     "Unit, component and integration tests with Vitest. End to end with [my e2e tool]."
+    ],
+    [
+     "Delivery",
+     "Docker image",
+     "The app is packaged as a Docker image."
+    ],
+    [
+     "Delivery",
+     "CI",
+     "Type check, tests and build on every pull request, then review."
+    ],
+    [
+     "People",
+     "QA and UAT",
+     "QA checks it, then users accept it. Risky work goes behind a flag."
+    ],
+    [
+     "Delivery",
+     "Production",
+     "Release. If something breaks, roll back or turn the flag off."
+    ],
+    [
+     "Delivery",
+     "Monitoring",
+     "Watch errors, speed and usage. It isn't finished when it is merged."
+    ]
+   ]
   }
  ]
 }

@@ -13,6 +13,8 @@ type Concept = {
   options: string[][];
   steps: string[];
   followUp: { question: string; answer: string };
+  /** Only some questions have more than one likely follow-up. */
+  moreFollowUps?: { question: string; answer: string }[];
   /** The three things a good answer must include. */
   points: string[];
 };
@@ -79,8 +81,9 @@ function Answer({ concept: c }: { concept: Concept }) {
       )}
       {c.steps.length > 0 && <><h3>The flow</h3><ol>{c.steps.map((s) => <li key={s}>{s}</li>)}</ol></>}
       {diagramForQuestion[c.question] && <Diagram id={diagramForQuestion[c.question]!} />}
-      <h3>They may follow up: {c.followUp.question}</h3>
-      <p>{c.followUp.answer}</p>
+      {[c.followUp, ...(c.moreFollowUps ?? [])].map((f) => (
+        <div key={f.question}><h3>They may follow up: {f.question}</h3><p>{f.answer}</p></div>
+      ))}
     </>
   );
 }

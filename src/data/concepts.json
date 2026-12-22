@@ -70,6 +70,48 @@
  },
  {
   "section": "About you",
+  "question": "Why are you the best fit for this role?",
+  "answer": "Because I own features end to end, from the design to Docker and deployment. I turn a Figma design into clean, reusable components with libraries like shadcn and MUI, connect them to the API, and test them at each level: unit, component, integration and end to end, mostly with Vitest. I also understand what happens after the merge: CI/CD, infrastructure and deployment. So you don't get someone who builds the screen and hands it off. You get someone who takes it to production and checks that it works there.",
+  "options": [],
+  "steps": [
+   "Design: read the Figma design",
+   "Components: clean and reusable, with shadcn or MUI",
+   "API: connect the components to it",
+   "Tests: unit, component and integration with Vitest, end to end with [my e2e tool]",
+   "Docker: package the app as an image",
+   "CI/CD: checks, then deployment",
+   "Production check: make sure it works there"
+  ],
+  "followUp": {
+   "question": "What do you test at each level, and with which tool?",
+   "answer": "With Vitest: unit tests for business rules, component tests that use the screen like a person, and integration tests where the parts meet, such as the API and the database. With [my e2e tool], a few end-to-end tests for the most important flows, such as login and booking. I test what would hurt if it broke, not internal details."
+  },
+  "moreFollowUps": [
+   {
+    "question": "What does clean code mean to you?",
+    "answer": "Code the next person can change safely. Clear names, small parts that do one thing, and the patterns the project already uses. Components with a small interface, built from real uses. Tests around the risky parts, so a refactor is safe. Clever code that only I understand isn't clean."
+   },
+   {
+    "question": "Walk me through your pipeline from pull request to production.",
+    "answer": "I open a small pull request. [My CI tool] runs the type check, the tests and the build, then someone reviews it. A Docker image goes to [my test environment] for QA and user acceptance. Then it goes to production, behind a flag if it is risky, and I watch errors and usage."
+   },
+   {
+    "question": "A deployment breaks production. What do you do first?",
+    "answer": "First I stop the damage: roll back to the last good version, or turn the flag off. Then I tell the team. When users are safe, I read the errors and logs to find the cause, fix it with a test that would have caught it, and release again. Then we change what let it through."
+   },
+   {
+    "question": "shadcn or MUI: when would you choose each?",
+    "answer": "MUI when I need many ready components, such as admin screens with complex tables and date pickers, and a Material look is fine. shadcn when the design is custom: the code lives in my project, so I can change anything, on accessible primitives. The cost is that I maintain it. In an existing product, I use what is there."
+   }
+  ],
+  "points": [
+   "I own features end to end, from the design to Docker and deployment",
+   "Figma to reusable components, connected to the API, tested at each level",
+   "I take it to production and check that it works there"
+  ]
+ },
+ {
+  "section": "About you",
   "question": "Tell me about a mistake you made.",
   "answer": "[A real one, not a disguised strength.] Keep this shape: what I did, what it caused, how I found out, how I fixed it, and what I changed so that it can't happen again. The last part is what they remember, for example a test, a constraint, a checklist or an alert.",
   "options": [],
