@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { LastLook } from './last-look';
 import { href, useRoute, useStore } from './store';
 import { Concepts } from './concepts';
+import { Explore } from './explore';
 import { Interview } from './interview';
 import { MockInterview, Plan, Quiz, Stories } from './views';
 import './styles.css';
@@ -13,6 +14,7 @@ const views = {
   interview: { label: '30 minutes', View: Interview },
   questions: { label: 'Questions', View: Concepts },
   stories: { label: 'Your CV', View: Stories },
+  explore: { label: 'Try it', View: Explore },
   mock: { label: 'Mock interview', View: MockInterview },
   quiz: { label: 'Quiz', View: Quiz },
 };
@@ -23,11 +25,12 @@ function App() {
   const name = (view in views ? view : 'last') as keyof typeof views;
   const { View } = views[name];
   const question = params.get('q');
+  const sim = params.get('sim');
 
   // Braces matter: recent browsers return a promise from scrollTo, and React would call it as a cleanup.
   useEffect(() => {
     scrollTo(0, 0);
-  }, [name, question]);
+  }, [name, question, sim]);
 
   return (
     <>
