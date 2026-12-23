@@ -1,5 +1,5 @@
 /** Mermaid source and a text alternative for each diagram. The words are what a screen reader gets. */
-export type DiagramId = 'click' | 'state' | 'query' | 'firstLoad' | 'rendering' | 'booking' | 'sse' | 'figma';
+export type DiagramId = 'click' | 'state' | 'query' | 'firstLoad' | 'rendering' | 'booking' | 'sse' | 'figma' | 'jobs' | 'notify' | 'chat' | 'feed';
 
 type Diagram = { title: string; code: string; words: string[] };
 
@@ -194,6 +194,111 @@ export const diagrams: Record<DiagramId, Diagram> = {
       'Build in small pull requests, with tests on the risky parts, a keyboard check and review.',
       'It goes through CI, then QA, then user acceptance (UAT). A failure at any of them goes back to the pull request.',
       'Release, behind a flag if it is risky. Watch errors, speed and usage. If they look wrong, roll back or turn the flag off, and fix it.',
+    ],
+  },
+  jobs: {
+    title: 'Applying with a CV: the file goes straight to storage',
+    code: `sequenceDiagram
+  actor U as Applicant
+  participant API as Server
+  participant S as File storage
+  participant DB as PostgreSQL
+  participant Q as Queue and worker
+  U->>API: I want to upload cv.pdf, 2 MB
+  API->>DB: Save a file row: waiting
+  API-->>U: A short-lived upload link
+  U->>S: Upload the file with the link
+  U->>API: Apply: job 7, file 42
+  API->>DB: Save the application
+  DB-->>API: Refused if this person already applied to job 7
+  API-->>U: Applied
+  API-)Q: Scan the file, email the recruiter
+  Q->>DB: File is clean`,
+    words: [
+      'The applicant asks to upload a CV. The server saves a file row and returns a short-lived upload link.',
+      'The browser uploads the file straight to storage with that link. The server never holds the file.',
+      'The applicant applies with the job id and the file id.',
+      'PostgreSQL saves the application, or refuses it if this person already applied to this job.',
+      'Slow work goes to a queue: a worker scans the file and emails the recruiter.',
+    ],
+  },
+  notify: {
+    title: 'A notification: saved, announced, refetched',
+    code: `sequenceDiagram
+  actor O as Someone comments
+  participant API as Server
+  participant Q as Queue and worker
+  participant DB as PostgreSQL
+  participant B as Your browser
+  B->>API: Open the event stream
+  O->>API: Post a comment
+  API-->>O: Saved
+  API-)Q: Notify the people who follow this
+  Q->>DB: One notification row per person, saved once
+  Q-)API: Publish: user 5 has something new
+  API-)B: Event: you have a new notification
+  B->>API: Refetch the unread count
+  API-->>B: 3
+  Note over B: The bell shows 3. Other tabs hear it through BroadcastChannel
+  Note over B,API: After any reconnect or window focus, refetch the count`,
+    words: [
+      'Your browser keeps an event stream open to the server.',
+      'Someone comments. The request saves the comment and answers at once.',
+      'A background job writes one notification row per person, saved once even if the job runs twice.',
+      'The job publishes "user 5 has something new", and the server holding your stream sends you an event.',
+      'Your browser refetches the unread count and the bell shows it. Other tabs hear through BroadcastChannel.',
+      'After any reconnect or window focus, the count is refetched, so a missed event does no harm.',
+    ],
+  },
+  chat: {
+    title: 'Sending a chat message: shown at once, saved once',
+    code: `sequenceDiagram
+  actor A as Recruiter
+  participant S1 as Socket server 1
+  participant DB as PostgreSQL
+  participant R as Redis pub/sub
+  participant S2 as Socket server 2
+  actor C as Candidate
+  Note over A: Shown at once as "sending", client_id abc
+  A->>S1: Send "Hello", client_id abc
+  S1->>DB: Save. client_id is unique, so a retry is saved once
+  DB-->>S1: Saved as message 1042
+  S1-->>A: Confirmed: abc is 1042
+  S1-)R: New message in conversation 9
+  R-)S2: New message in conversation 9
+  S2-)C: Message 1042: "Hello"
+  Note over C,S2: After a reconnect: give me messages after the last id I have`,
+    words: [
+      'The recruiter presses send. The message shows at once as "sending", with an id made in the browser.',
+      'The socket server saves it. The browser id is unique, so a retry is saved only once.',
+      'The database gives it the real id, which sets the order. The recruiter sees it confirmed.',
+      'The server publishes it through Redis, so the socket server holding the candidate gets it too.',
+      'The candidate receives it. After a reconnect, the browser asks for messages after the last id it has.',
+    ],
+  },
+  feed: {
+    title: 'Infinite scroll with a cursor',
+    code: `sequenceDiagram
+  participant B as Browser
+  participant API as Server
+  participant DB as PostgreSQL
+  B->>API: GET /feed?limit=20
+  API->>DB: Posts by people I follow, newest first, 20
+  API-->>B: 20 posts and a cursor: the last time and id
+  Note over B: The reader scrolls. The sentinel at the end becomes visible
+  B->>API: GET /feed?cursor=time,id
+  API->>DB: The next 20, older than the cursor
+  API-->>B: 20 more posts and the next cursor
+  Note over DB: New posts at the top don't move the cursor: nothing twice, nothing skipped
+  B->>API: Any new posts after the first one?
+  API-->>B: 3
+  Note over B: Show a "3 new posts" button, don't move the list`,
+    words: [
+      'The browser asks for the first 20 posts.',
+      'The server returns them, newest first, with a cursor: the time and id of the last one.',
+      'When the reader nears the end, a sentinel becomes visible and the browser asks for posts older than the cursor.',
+      'New posts at the top do not shift the cursor, so nothing is shown twice or skipped.',
+      'The browser checks for newer posts and shows a "3 new posts" button instead of moving the list.',
     ],
   },
 };

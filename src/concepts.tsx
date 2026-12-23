@@ -4,6 +4,7 @@ import { pickRandom } from './lib';
 import { href, type Action, type State } from './store';
 import { Diagram } from './diagram';
 import { diagramForQuestion } from './diagrams';
+import { designForQuestion, designs } from './design';
 import { simForQuestion, sims } from './explore';
 import { canRecord, useRecorder } from './recorder';
 import { Timed } from './timed';
@@ -85,6 +86,9 @@ function Answer({ concept: c }: { concept: Concept }) {
       {diagramForQuestion[c.question] && <Diagram id={diagramForQuestion[c.question]!} />}
       {simForQuestion[c.question] && (
         <p><a className="button" href={href('explore', { sim: simForQuestion[c.question]! })}>Try it: {sims[simForQuestion[c.question]!]}</a></p>
+      )}
+      {designForQuestion[c.question] && (
+        <p><a className="button" href={href('design', { p: designForQuestion[c.question]! })}>Practise step by step: {designs.find((d) => d.id === designForQuestion[c.question])!.title}</a></p>
       )}
       {[c.followUp, ...(c.moreFollowUps ?? [])].map((f) => (
         <div key={f.question}><h3>They may follow up: {f.question}</h3><p>{f.answer}</p></div>

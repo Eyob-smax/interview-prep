@@ -1,0 +1,463 @@
+[
+ {
+  "id": "booking",
+  "title": "Booking system",
+  "prompt": "Design a booking system: customers book viewings with estate agents.",
+  "why": "You built this one. Use your own experience and numbers.",
+  "steps": {
+   "Ask": {
+    "think": "Who uses it? Can two things collide? How live must it be? How big is it?",
+    "answer": [
+     "Who books: customers themselves, or agents for them?",
+     "Can two bookings overlap for one agent? (Assume no.)",
+     "Must the calendar update live when someone else books?",
+     "One agency or thousands? Roughly how many bookings a day?"
+    ],
+    "decisions": [
+     { "choice": "Ask about overlaps before anything else", "because": "It decides the hardest part: being correct when two people click at once.", "instead": "If overlaps are allowed (a shared room, a waiting list), the problem becomes much easier and you say so." }
+    ]
+   },
+   "Data": {
+    "think": "Which tables? What is the one row that must never be wrong?",
+    "answer": [
+     "users, agents, bookings",
+     "bookings: id, agent_id, customer_id, starts_at, ends_at, status (confirmed, cancelled), request_key",
+     "Times stored as timestamptz: the moment plus its zone"
+    ],
+    "decisions": [
+     { "choice": "Cancel with a status, don't delete the row", "because": "You keep history, and support can see what happened.", "instead": "Delete only if privacy rules say the data must go." },
+     { "choice": "Store times with their zone", "because": "Daylight saving moves local times. 9:00 in London is a different moment in March and April.", "instead": "Never store local times without a zone." }
+    ]
+   },
+   "API": {
+    "think": "Which few calls does the screen need? What does the server answer when it fails?",
+    "answer": [
+     "GET /agents/5/slots?from=2026-01-05&to=2026-01-11: the free times",
+     "POST /bookings with an Idempotency-Key header: 201 Created, or 409 Conflict if the slot is taken",
+     "PATCH /bookings/:id to move or cancel",
+     "GET /events: a Server-Sent Events stream that says \"the calendar changed\""
+    ],
+    "decisions": [
+     { "choice": "409 Conflict with other free times in the body", "because": "The screen can say \"just taken, here are other times\" instead of a general error.", "instead": "A generic 400 or 500 leaves the user stuck." }
+    ]
+   },
+   "Frontend": {
+    "think": "First view, where the state lives, phones, and what the user sees while waiting.",
+    "answer": [
+     "The server renders the first week, so it appears at once",
+     "TanStack Query keeps it fresh, key ['slots', agentId, week]",
+     "The selected week is in the URL, so refresh and shared links keep it",
+     "On phones, a list of days instead of a calendar grid",
+     "While saving, the button shows \"Booking…\" and can't be pressed again"
+    ],
+    "decisions": [
+     { "choice": "No optimistic update for the booking itself", "because": "Conflicts are a real case here. Showing \"booked\" and then taking it back feels broken.", "instead": "Use optimistic updates for low-risk actions like a note or a colour." }
+    ]
+   },
+   "Problems": {
+    "think": "What if two people click at once, someone clicks twice, the connection drops, or time zones differ?",
+    "answer": [
+     "Two people, one slot: a database rule blocks overlaps (a PostgreSQL exclusion constraint on agent_id and the time range)",
+     "Double click or retry: the request key is unique, so it is saved once",
+     "Live updates: Server-Sent Events, then refetch the week",
+     "Connection drops: the browser reconnects by itself, then refetches",
+     "Time zones: show times in the agent's zone, and say which zone"
+    ],
+    "decisions": [
+     { "choice": "The rule lives in the database, not only in the UI or the API", "because": "Two servers can both check \"is it free?\" at the same moment and both say yes. The database is the only place that sees both.", "instead": "A lock or queue per agent also works, but it is more to build and to get wrong." },
+     { "choice": "Server-Sent Events, not WebSockets", "because": "Only the server pushes. Writes go through normal requests with validation. SSE is plain HTTP and reconnects by itself.", "instead": "WebSockets if users send many messages to each other, like chat." }
+    ]
+   },
+   "Scale": {
+    "think": "What gets slow first, and what can wait?",
+    "answer": [
+     "Index on (agent_id, starts_at): the query every screen makes",
+     "Emails and reminders go to a queue, so booking stays fast",
+     "Later: a read replica for reports, never for the booking check"
+    ],
+    "decisions": [
+     { "choice": "One app and one PostgreSQL database to start", "because": "Thousands of bookings a day is small for PostgreSQL. Fewer parts means fewer failures.", "instead": "Split services only when a team or a load needs it." }
+    ]
+   }
+  },
+  "say": "The most important part is that a slot is never booked twice, so I put that rule in the database, not only in the UI.",
+  "traps": [
+   "Checking \"is it free?\" in the API and then saving: two requests can both pass",
+   "Storing local times without a zone",
+   "Starting with microservices or Kafka"
+  ],
+  "followUps": [
+   { "question": "How would you test that a slot can't be booked twice?", "answer": "Send 20 bookings for the same slot at the same moment, in a test against a real PostgreSQL. Expect exactly one 201 and nineteen 409s." },
+   { "question": "What if an agent can have a 15-minute buffer between viewings?", "answer": "Store the buffer with the agent and widen the range in the constraint, so the database still checks it." }
+  ],
+  "diagram": "booking"
+ },
+ {
+  "id": "jobs",
+  "title": "Job application platform",
+  "prompt": "Design a job application platform: people find jobs and apply with a CV, recruiters review them.",
+  "why": "Close to the talent platform you work on: public pages, private data and file uploads.",
+  "steps": {
+   "Ask": {
+    "think": "How many people? Which files? Who sees what?",
+    "answer": [
+     "How many jobs and applicants? Thousands or millions?",
+     "Which files: CV only, or video too? How big?",
+     "Who reviews: one company, or many companies on one platform?",
+     "Must search find jobs by skill, place and salary?"
+    ],
+    "decisions": [
+     { "choice": "Ask who sees what", "because": "Many companies on one platform means every query must be limited to one company. It changes the data and the API.", "instead": "If it is one company, permissions are much simpler." }
+    ]
+   },
+   "Data": {
+    "think": "Which tables, and which rule stops bad data?",
+    "answer": [
+     "companies, jobs, applicants, applications, files",
+     "applications: job_id, applicant_id, status (new, reviewing, rejected, hired), created_at",
+     "files: owner, storage key, type, size, scan status",
+     "Every job and application has company_id"
+    ],
+    "decisions": [
+     { "choice": "Files are rows that point to storage, not bytes in the database", "because": "The database stays small and fast. Storage is cheap and built for large files.", "instead": "Never store CVs as blobs in PostgreSQL at scale." }
+    ]
+   },
+   "API": {
+    "think": "How do big files get in? How does the list page and its search work?",
+    "answer": [
+     "GET /jobs?search=react&place=remote&cursor=...",
+     "POST /uploads: returns a short-lived upload link to storage",
+     "POST /applications with job_id and file id",
+     "GET /companies/:id/applications?status=new for recruiters"
+    ],
+    "decisions": [
+     { "choice": "Cursor pagination, not page numbers", "because": "New jobs arrive all the time. With page numbers, items move and people see one twice or miss one.", "instead": "Page numbers are fine for small, stable lists where people jump to page 7." }
+    ]
+   },
+   "Frontend": {
+    "think": "Which pages are public and which are private? Long forms?",
+    "answer": [
+     "Job pages are static or incremental (ISR): fast and good for SEO",
+     "The application form has steps and saves a draft, so a refresh loses nothing",
+     "The upload shows progress and can be retried",
+     "The recruiter's table keeps filters and sort in the URL"
+    ],
+    "decisions": [
+     { "choice": "Static pages for jobs, server or client rendering for the recruiter area", "because": "Jobs are public and read often. The recruiter area is private and changes all the time.", "instead": "Render every request on the server only if jobs change every few seconds." }
+    ]
+   },
+   "Problems": {
+    "think": "Applying twice, large files, slow work, and private data.",
+    "answer": [
+     "Applying twice: a unique rule on (job_id, applicant_id)",
+     "Large CVs: upload straight to storage with the link, not through the API",
+     "Slow work: virus scans and emails go to a queue",
+     "Privacy: recruiters see only their own company's applicants, checked on the server for every request"
+    ],
+    "decisions": [
+     { "choice": "Upload straight to storage", "because": "The API never holds a 20 MB file in memory, and slow phones don't tie up a server.", "instead": "Through the API only for tiny files, or if storage links are not allowed." }
+    ]
+   },
+   "Scale": {
+    "think": "What is read most? What search do you start with?",
+    "answer": [
+     "Cache job pages on the CDN",
+     "Index the common filters: (company_id, status), (job_id, created_at)",
+     "PostgreSQL full-text search first; Elasticsearch only if it is not enough"
+    ],
+    "decisions": [
+     { "choice": "PostgreSQL search first", "because": "One less system to run and keep in sync. It is good enough for thousands of jobs.", "instead": "Elasticsearch or similar for typo tolerance, ranking, or millions of rows." }
+    ]
+   }
+  },
+  "say": "Job pages are public and read often, so I make them static. Applications are private and must be correct, so they always go to the database.",
+  "traps": [
+   "Sending files through your own API",
+   "Checking permissions only in the UI",
+   "Adding Elasticsearch on day one"
+  ],
+  "followUps": [
+   { "question": "A recruiter says they saw another company's applicant. What do you check?", "answer": "Every query that reads applications must include company_id from the logged-in user, not from the URL. I'd add a test per endpoint, and consider row-level security in PostgreSQL as a second wall." },
+   { "question": "The upload fails on a weak phone network. What then?", "answer": "Keep the draft, show the error and a retry button. For large files, use a resumable upload in chunks." }
+  ],
+  "diagram": "jobs"
+ },
+ {
+  "id": "notify",
+  "title": "Notification bell",
+  "prompt": "Design a notification system: a bell icon with an unread count.",
+  "why": "Very common. It tests live updates, counts and many tabs, without needing a big backend.",
+  "steps": {
+   "Ask": {
+    "think": "What creates a notification? How live must it be? When is it \"read\"?",
+    "answer": [
+     "What creates them: comments, bookings, messages? How many per user a day?",
+     "Must the count change at once, or within a minute?",
+     "Is it read when the list opens, or when each one is clicked?",
+     "Do we also need email or phone push?"
+    ],
+    "decisions": [
+     { "choice": "Ask how live it must be", "because": "Within a minute means polling is enough. At once means a stream.", "instead": "If they don't care, start with polling every 30 seconds and say you'd add a stream later." }
+    ]
+   },
+   "Data": {
+    "think": "One row per what? How do you get the count?",
+    "answer": [
+     "notifications: id, user_id, type, data (JSON), created_at, read_at",
+     "Unread means read_at is empty",
+     "Count: count the unread rows, with an index on only those rows"
+    ],
+    "decisions": [
+     { "choice": "Count the rows, don't keep a separate counter", "because": "A counter can drift from the real rows. Counting unread rows with a partial index is fast for normal numbers.", "instead": "Keep a counter column if users have thousands of unread rows and the count gets slow." },
+     { "choice": "read_at time, not a true/false flag", "because": "Same cost, and you also learn when it was read." }
+    ]
+   },
+   "API": {
+    "think": "What does the bell need, what does the list need, how do you mark read?",
+    "answer": [
+     "GET /notifications/unread-count: a tiny answer for the bell",
+     "GET /notifications?cursor=...: the list, newest first",
+     "POST /notifications/read with ids, or \"everything before this time\"",
+     "GET /events: Server-Sent Events, \"you have a new notification\""
+    ],
+    "decisions": [
+     { "choice": "A separate count endpoint", "because": "The bell is on every page. It should not load the whole list.", "instead": "Return the count with the list if the list is always open." },
+     { "choice": "Mark read with \"everything before this time\"", "because": "One request, and it doesn't miss one that arrived while the list was open.", "instead": "Ids only, if each must be clicked to count as read." }
+    ]
+   },
+   "Frontend": {
+    "think": "Where does the count live? What happens with three tabs open?",
+    "answer": [
+     "The count and the list are in the query cache (TanStack Query)",
+     "An event arrives: invalidate the count, and the list if it is open",
+     "Opening the list marks them read optimistically: the count goes to 0 at once",
+     "Many tabs: one tab reads, others hear through BroadcastChannel",
+     "Accessibility: the button says \"Notifications, 3 unread\", and shows 9+ for big numbers"
+    ],
+    "decisions": [
+     { "choice": "Optimistic update when marking read", "because": "Low risk: if it fails, put the count back. It makes the bell feel instant.", "instead": "Not for things where a wrong guess hurts, like a booking." },
+     { "choice": "The event says \"something changed\", then refetch", "because": "The server stays the source of truth and permissions are checked again.", "instead": "Send the full notification in the event if refetching is too slow." }
+    ]
+   },
+   "Problems": {
+    "think": "Offline, duplicates, bursts, many servers.",
+    "answer": [
+     "Offline or the stream dropped: refetch the count on reconnect and on window focus",
+     "Same event twice: a unique key per source event, so it is saved once",
+     "A burst of 100: group them, \"Ana and 4 others commented\"",
+     "Many servers: the server that saves publishes to the others (Redis or PostgreSQL LISTEN/NOTIFY)"
+    ],
+    "decisions": [
+     { "choice": "Always refetch after reconnecting", "because": "Events sent while you were away are lost. A refetch catches up with no extra logic.", "instead": "Replay from Last-Event-ID if you need every single event." }
+    ]
+   },
+   "Scale": {
+    "think": "What happens when one action notifies 10,000 people?",
+    "answer": [
+     "Creating notifications goes to a queue: the action stays fast",
+     "Partial index on (user_id) where read_at is empty",
+     "Archive or delete notifications older than 90 days"
+    ],
+    "decisions": [
+     { "choice": "Write one row per person, in a background job", "because": "Reading stays simple and fast, and the slow part is out of the request.", "instead": "For huge audiences (an announcement to everyone), store it once and join when reading." }
+    ]
+   }
+  },
+  "say": "The count must never be wrong for long, so the server is the truth: events just tell the screen to refetch, and it refetches again after any reconnect.",
+  "traps": [
+   "Loading the whole list just to show the count",
+   "Trusting the stream and never refetching",
+   "Forgetting other tabs and screen readers"
+  ],
+  "followUps": [
+   { "question": "Why not WebSockets?", "answer": "Only the server pushes here. SSE is plain HTTP, reconnects by itself and works with normal auth. I'd use WebSockets if the browser also sent many messages." },
+   { "question": "How do you add email?", "answer": "The same background job decides per user: in-app always, email if they allow it and haven't read it in 10 minutes." }
+  ],
+  "diagram": "notify"
+ },
+ {
+  "id": "chat",
+  "title": "Chat between recruiter and candidate",
+  "prompt": "Design chat: recruiters and candidates send messages to each other in real time.",
+  "why": "Tests real time in both directions, message order, retries and long lists.",
+  "steps": {
+   "Ask": {
+    "think": "One to one or groups? What features: read receipts, typing, files? Offline?",
+    "answer": [
+     "One to one, or group chats too?",
+     "Do we need \"read\" ticks and \"typing…\"?",
+     "Files and images, or text only for now?",
+     "Must it work on weak phone networks?"
+    ],
+    "decisions": [
+     { "choice": "Agree on a small first version", "because": "Text, one to one, unread counts. Typing and files can come later.", "instead": "If they insist on everything, list it and say what you'd build first." }
+    ]
+   },
+   "Data": {
+    "think": "How do you keep order? How do you know what someone has read?",
+    "answer": [
+     "conversations, members (conversation_id, user_id, last_read_message_id)",
+     "messages: id, conversation_id, sender_id, body, created_at, client_id",
+     "The server gives each message its id: that is the order"
+    ],
+    "decisions": [
+     { "choice": "Store \"last read message\" per member, not a flag per message", "because": "One number per person. Unread = messages after it.", "instead": "A row per message per person only if you need exact read times for each." },
+     { "choice": "The server decides the order", "because": "Phone clocks are wrong. Two messages in the same second need one clear order." }
+    ]
+   },
+   "API": {
+    "think": "How are messages sent, how are old ones loaded, and how do new ones arrive?",
+    "answer": [
+     "GET /conversations: list with the last message and unread count",
+     "GET /conversations/:id/messages?before=<id>: older messages, a page at a time",
+     "POST /conversations/:id/messages with client_id and body",
+     "A WebSocket for new messages, typing and read ticks"
+    ],
+    "decisions": [
+     { "choice": "WebSocket here, not Server-Sent Events", "because": "Both sides send often, and typing signals are many small messages in both directions.", "instead": "SSE plus normal POSTs if it is only \"new message\" alerts. Simpler to run." }
+    ]
+   },
+   "Frontend": {
+    "think": "What do you show the moment someone presses send? A long history?",
+    "answer": [
+     "The message shows at once as \"sending\", with its client_id",
+     "When the server confirms, it is replaced by the saved one; if it fails, \"tap to retry\"",
+     "Long history: a virtual list; scrolling up loads older ones and keeps your place",
+     "New message while you read old ones: show \"1 new message\", don't jump",
+     "The draft is kept per conversation"
+    ],
+    "decisions": [
+     { "choice": "Optimistic send", "because": "Chat must feel instant, and a failure is easy to show next to that message." }
+    ]
+   },
+   "Problems": {
+    "think": "Retries, reconnects, order, and messages missed while away.",
+    "answer": [
+     "Retry sends it twice: client_id is unique, so it is saved once",
+     "Reconnect: ask for messages after the last id you have",
+     "Two tabs: both get the message from the socket; the client_id stops a double",
+     "Offline: messages wait in an outbox and send when back online"
+    ],
+    "decisions": [
+     { "choice": "Catch up by \"messages after id X\"", "because": "Simple and exact: nothing missed, nothing twice." }
+    ]
+   },
+   "Scale": {
+    "think": "Many servers hold sockets. How does a message reach the right one?",
+    "answer": [
+     "Index on (conversation_id, id)",
+     "Socket servers share messages through Redis pub/sub",
+     "Phone push for people who are offline goes through a queue",
+     "Much later: split messages by conversation across databases"
+    ],
+    "decisions": [
+     { "choice": "Save first, then send to the socket", "because": "If the save fails, nobody saw a message that doesn't exist." }
+    ]
+   }
+  },
+  "say": "Every message has an id from the phone and an id from the server: the phone's stops duplicates on retry, the server's gives one order and lets anyone catch up after a reconnect.",
+  "traps": [
+   "Ordering by the phone's clock",
+   "No plan for messages missed while disconnected",
+   "Jumping the list to the bottom while someone reads old messages"
+  ],
+  "followUps": [
+   { "question": "How does \"typing…\" work?", "answer": "The browser sends a typing signal at most every few seconds over the socket. It is not saved. Others hide it after 5 seconds without a new one." },
+   { "question": "How do you load a conversation with 50,000 messages?", "answer": "Only the last 50, then older pages by id as you scroll up, in a virtual list so only the visible rows are in the DOM." }
+  ],
+  "diagram": "chat"
+ },
+ {
+  "id": "feed",
+  "title": "Feed with infinite scroll",
+  "prompt": "Design a feed: people see posts from people they follow, and it loads more as they scroll.",
+  "why": "Tests pagination, long lists, images and page speed: your frontend strengths.",
+  "steps": {
+   "Ask": {
+    "think": "Newest first or ranked? How many people does a user follow? Images?",
+    "answer": [
+     "Newest first, or ranked by what is popular?",
+     "How many follows: tens, or some accounts with a million followers?",
+     "Images and video, or text?",
+     "Must likes and new posts update live?"
+    ],
+    "decisions": [
+     { "choice": "Newest first for version one", "because": "Ranking is a product and data problem of its own. Order by time is clear and testable.", "instead": "Ranking later, as a score the server computes, with the same API." }
+    ]
+   },
+   "Data": {
+    "think": "Which tables? How do you count likes without errors?",
+    "answer": [
+     "posts: id, author_id, body, image, created_at",
+     "follows: follower_id, followee_id",
+     "likes: (post_id, user_id) unique, plus like_count on the post"
+    ],
+    "decisions": [
+     { "choice": "A like_count column updated in the same transaction as the like", "because": "Counting likes on every read is slow for a feed of 20 posts.", "instead": "Count on read when numbers are small." }
+    ]
+   },
+   "API": {
+    "think": "How do you page through a list where new items keep arriving at the top?",
+    "answer": [
+     "GET /feed?cursor=<created_at,id>&limit=20",
+     "The answer has the posts and the next cursor",
+     "PUT /posts/:id/like and DELETE /posts/:id/like",
+     "GET /feed/new-count?after=<first id>: \"3 new posts\""
+    ],
+    "decisions": [
+     { "choice": "Cursor of (created_at, id)", "because": "New posts at the top don't shift the pages, so nothing is shown twice or skipped. The id breaks ties.", "instead": "Offset only for small, stable lists." },
+     { "choice": "PUT and DELETE for likes", "because": "Pressing twice does no harm: liked stays liked.", "instead": "A toggle endpoint breaks on retry: two presses undo each other." }
+    ]
+   },
+   "Frontend": {
+    "think": "Loading more, very long lists, images, the back button.",
+    "answer": [
+     "useInfiniteQuery; a sentinel at the end, seen by IntersectionObserver, loads the next page",
+     "A virtual list once it is long, so the DOM stays small",
+     "Images have width and height, lazy load below the fold: no layout jumps",
+     "New posts: a \"3 new posts\" button, never a jump under the reader's thumb",
+     "Back from a post returns to the same place in the feed"
+    ],
+    "decisions": [
+     { "choice": "Optimistic like", "because": "Low risk and done a lot. If it fails, undo and show a small message." },
+     { "choice": "A button for new posts, not auto-insert", "because": "Moving content while someone reads is a bad experience and a layout shift.", "instead": "Auto-insert only if the user is already at the top." }
+    ]
+   },
+   "Problems": {
+    "think": "Duplicates, very popular accounts, slow phones.",
+    "answer": [
+     "Duplicates or gaps between pages: the cursor fixes it",
+     "Double like: the unique rule on (post_id, user_id)",
+     "Slow phones: small images from a CDN in the right size, and little JavaScript",
+     "A failed page: show \"Couldn't load more, retry\" at the end, keep what is shown"
+    ],
+    "decisions": [
+     { "choice": "Build the feed when it is read (join follows and posts)", "because": "Simple and always right. Fast with the right index for normal follow counts.", "instead": "Build feeds ahead (fan-out on write) when reads get slow, and mix both for accounts with millions of followers." }
+    ]
+   },
+   "Scale": {
+    "think": "What is slow first, and which part can be cached?",
+    "answer": [
+     "Index posts on (author_id, created_at desc)",
+     "Cache the first page per user for a short time",
+     "Images on a CDN, resized once on upload",
+     "Ready-made feeds in Redis only when the read query gets slow"
+    ],
+    "decisions": [
+     { "choice": "Start with the simple query and measure", "because": "Ready-made feeds add a queue, storage and bugs. Most products never need them.", "instead": "Switch when the feed query is slow at the 95th percentile." }
+    ]
+   }
+  },
+  "say": "I page with a cursor so new posts never shift the list, and I build the feed when it is read until measurements say it's too slow.",
+  "traps": [
+   "Page numbers on a feed",
+   "Jumping the list when new posts arrive",
+   "Images without sizes, so the page jumps"
+  ],
+  "followUps": [
+   { "question": "How do you keep scroll position when going back?", "answer": "The pages stay in the query cache, and I store the scroll offset (or the first visible post id) for the feed, then restore it once the list is drawn." },
+   { "question": "What does a celebrity with 5 million followers change?", "answer": "Building their feed ahead for 5 million people is too much work per post. Mix: ready-made feeds for normal accounts, and merge celebrity posts in when reading." }
+  ],
+  "diagram": "feed"
+ }
+]
